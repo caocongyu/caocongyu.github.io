@@ -1,114 +1,295 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222"><meta name="generator" content="Hexo 8.1.2">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha256-4Lad8m4ZWW1Lgb9+sMVLYEfnIh7BjV1NQMEe79Pviks=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"caocongyu.github.io","root":"/","images":"/images","scheme":"Pisces","darkmode":false,"version":"8.29.1","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"always","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"default","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="Hello ~">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cao Congyu">
+<meta property="og:url" content="https://caocongyu.github.io/index.html">
+<meta property="og:site_name" content="Cao Congyu">
+<meta property="og:description" content="Hello ~">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:author" content="Cao Congyu">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://caocongyu.github.io/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":true,"isPost":false,"lang":"zh-CN","comments":"","permalink":"","path":"index.html","title":""}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
 <title>Cao Congyu</title>
-<style>
-  :root{
-    --paper:#f4f7fb;
-    --ink:#1a2332;
-    --muted:#66758a;
-    --line:#d5deea;
-    --accent:#1f4e79;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;min-height:100%}
-  body{
-    font-family:"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
-    background:
-      radial-gradient(900px 480px at 0% 0%, #e3edf8 0%, transparent 60%),
-      var(--paper);
-    color:var(--ink);
-    line-height:1.5;
-  }
-  main{
-    max-width:760px;
-    margin:0 auto;
-    padding:18vh 28px 64px;
-  }
-  .avatar{
-    width:96px;
-    height:96px;
-    border-radius:50%;
-    object-fit:cover;
-    display:block;
-    margin:0 0 22px;
-    border:1px solid var(--line);
-  }
-  .mark{
-    margin:0 0 18px;
-    font-size:12px;
-    letter-spacing:.22em;
-    text-transform:uppercase;
-    color:var(--muted);
-  }
-  h1{
-    margin:0;
-    font-family:"Iowan Old Style",Palatino,"Palatino Linotype","Songti SC",serif;
-    font-size:clamp(48px,8vw,84px);
-    font-weight:500;
-    letter-spacing:-.03em;
-    line-height:.95;
-  }
-  .place{
-    margin:18px 0 0;
-    color:var(--muted);
-    font-size:15px;
-  }
-  .hello{
-    margin:28px 0 0;
-    font-family:"Iowan Old Style",Palatino,"Songti SC",serif;
-    font-size:28px;
-    font-weight:500;
-  }
-  .links{margin-top:48px;border-top:1px solid var(--line)}
-  a.item{
-    display:block;
-    padding:18px 0;
-    border-bottom:1px solid var(--line);
-    color:inherit;
-    text-decoration:none;
-  }
-  a.item .row{display:flex;align-items:center;justify-content:space-between;gap:16px}
-  a.item strong{font-size:17px;font-weight:600}
-  a.item span{display:block;margin-top:4px;color:var(--muted);font-size:13px}
-  a.item i{
-    flex:none;
-    font-style:normal;
-    color:var(--accent);
-    transition:transform .15s ease;
-  }
-  a.item:hover i{transform:translateX(4px)}
-  a.item:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
-  @media (max-width:640px){
-    main{padding-top:12vh}
-  }
-</style>
+  
+
+
+
+
+
+
+
+
+  
+<script src="/js/utils.js" defer></script><script src="/js/motion.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+  
+
+
+
+
+
+
+  
+
+
+
+
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
 </head>
-<body>
-<main>
-  <img class="avatar" alt="Cao Congyu" width="96" height="96" src="https://avatars.githubusercontent.com/u/107200322?v=4">
-  <p class="mark">caocongyu</p>
-  <h1>Cao Congyu</h1>
-  <p class="place">中国海洋大学 · 青岛</p>
-  <p class="hello">Hello ~</p>
-  <nav class="links">
-    <a class="item" href="https://caocongyu.github.io/conf-deadlines/">
-      <div class="row">
-        <strong>目标会议截稿追踪</strong>
-        <i>→</i>
-      </div>
-      <span>软件工程、安全与人工智能顶会的截稿倒计时</span>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-search popup-trigger" aria-label="搜索" role="button">
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <h1 class="site-title">Cao Congyu</h1>
+      <i class="logo-line"></i>
     </a>
-    <a class="item" href="https://github.com/caocongyu">
-      <div class="row">
-        <strong>GitHub</strong>
-        <i>→</i>
+      <p class="site-subtitle" itemprop="description">中国海洋大学 · 青岛</p>
+  </div>
+
+  <div class="site-nav-toggle" aria-label="切换导航栏" role="button">
+      <i class="fa fa-ellipsis fa-fw fa-lg"></i>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-截稿追踪"><a href="https://caocongyu.github.io/conf-deadlines/" rel="section"><i class="fa fa-calendar fa-fw"></i>截稿追踪</a></li>
+  </ul>
+</nav>
+
+
+
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-overview-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="Cao Congyu"
+      src="https://avatars.githubusercontent.com/u/107200322?v=4">
+  <p class="site-author-name" itemprop="name">Cao Congyu</p>
+  <div class="site-description" itemprop="description">Hello ~</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">1</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
       </div>
-      <span>github.com/caocongyu</span>
-    </a>
+      <div class="site-state-item site-state-categories">
+        <span class="site-state-item-count">1</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+      <div class="site-state-item site-state-tags">
+        <span class="site-state-item-count">2</span>
+        <span class="site-state-item-name">标签</span>
+      </div>
   </nav>
-</main>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/caocongyu" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;caocongyu" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://caocongyu.github.io/conf-deadlines/" title="截稿追踪 → https:&#x2F;&#x2F;caocongyu.github.io&#x2F;conf-deadlines&#x2F;" rel="noopener me"><i class="fa fa-calendar fa-fw"></i>截稿追踪</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner index posts-expand">
+
+    
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
+    <link itemprop="mainEntityOfPage" href="https://caocongyu.github.io/sodium-erc4337-verification-bypass/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="https://avatars.githubusercontent.com/u/107200322?v=4">
+      <meta itemprop="name" content="Cao Congyu">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Cao Congyu">
+      <meta itemprop="description" content="Hello ~">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content=" | Cao Congyu">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          <a href="/sodium-erc4337-verification-bypass/" class="post-title-link" itemprop="url">Sodium 全景复盘：一个 ERC-4337 智能合约钱包是如何在验证阶段失守被连续攻击的</a>
+        </h2>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+      
+
+      <time title="创建时间：2026-12-02 23:34:00 / 修改时间：23:37:19" itemprop="dateCreated datePublished" datetime="2026-12-02T23:34:00+08:00">2026-12-02</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E5%AE%89%E5%85%A8/" itemprop="url" rel="index"><span itemprop="name">安全</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+          <h2 id="1-引言"><a href="#1-引言" class="headerlink" title="1. 引言"></a>1. 引言</h2><p>过去几年，账户抽象（Account Abstraction，ERC-4337）被寄予厚望：去掉私钥、用 MPC、ZK 或生物识别做“更好的钱包”，让普通用户不用再担心助记词丢失。但账户抽象也带来了一个经常被低估的攻击面——<strong>验证阶段本身</strong>。ERC-4337 允许每个钱包自行判断“这笔操作到底该不该被信任”，即 <code>validateUserOp</code> 的逻辑由钱包自己定义；ERC-4337 本身不关心验证阶段如何实现，只关心返回的验证结果。</p>
+<p>因此如果某个钱包的验证逻辑写错了，ERC-4337 中围绕“先扣费后执行、批准即生效、失败不退款”用于保障 Bundler 利益的经济机制，都会反过来变成攻击。</p>
+          <!--noindex-->
+            <div class="post-button">
+              <a class="btn" href="/sodium-erc4337-verification-bypass/#more" rel="contents">
+                阅读全文 &raquo;
+              </a>
+            </div>
+          <!--/noindex-->
+        
+      
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+        <div class="post-eof"></div>
+      
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 2022 – 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">Cao Congyu</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/pisces/" rel="noopener" target="_blank">NexT.Pisces</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
 </body>
 </html>

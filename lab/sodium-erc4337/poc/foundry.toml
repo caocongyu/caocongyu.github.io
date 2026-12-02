@@ -1,0 +1,6 @@
+[profile.default]
+solc_version = "0.8.12"
+src = "src"
+test = "test"
+out = "out"
+libs = ["../sodium"]

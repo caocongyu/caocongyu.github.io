@@ -1,0 +1,61 @@
+{
+  "address": "0x000000000032dDC454C3BDcba80484Ad5A798705",
+  "chainId": "42161",
+  "runtimeMatch": "match",
+  "matchId": "32529925",
+  "verifiedAt": "2026-06-18T21:35:24Z",
+  "compilation": {
+    "language": "Solidity",
+    "compiler": "solc",
+    "compilerVersion": "0.8.27+commit.40a35a09",
+    "compilerSettings": {
+      "viaIR": true,
+      "metadata": {
+        "appendCBOR": true,
+        "bytecodeHash": "none",
+        "useLiteralContent": false
+      },
+      "optimizer": {
+        "runs": 777,
+        "enabled": true
+      },
+      "evmVersion": "prague",
+      "remappings": [
+        "@openzeppelin/=node_modules/@openzeppelin/",
+        "forge-std/=node_modules/forge-std/src/",
+        "account-abstraction/=node_modules/account-abstraction/contracts/",
+        "solady/=node_modules/solady/src/",
+        "excessively-safe-call/=node_modules/excessively-safe-call/src/",
+        "sentinellist/=node_modules/sentinellist/src/",
+        "solarray/=node_modules/solarray/src/",
+        "erc7739Validator/=node_modules/erc7739-validator-base/src/",
+        "composability/=node_modules/@biconomy/composability/contracts/",
+        "@ERC4337/=node_modules/@ERC4337/",
+        "@biconomy/=node_modules/@biconomy/",
+        "@erc7579/=node_modules/@erc7579/",
+        "@gnosis.pm/=node_modules/@gnosis.pm/",
+        "@prb/=node_modules/@prb/",
+        "@rhinestone/=node_modules/@rhinestone/",
+        "@safe-global/=node_modules/@safe-global/",
+        "@zerodev/=node_modules/@zerodev/",
+        "ExcessivelySafeCall/=node_modules/erc7739-validator-base/node_modules/excessively-safe-call/src/",
+        "account-abstraction-v0.6/=node_modules/account-abstraction-v0.6/",
+        "ds-test/=node_modules/ds-test/",
+        "enumerableset4337/=node_modules/erc7739-validator-base/node_modules/@erc7579/enumerablemap4337/src/",
+        "erc4337-validation/=node_modules/erc7739-validator-base/node_modules/@rhinestone/erc4337-validation/src/",
+        "erc7579/=node_modules/erc7579/",
+        "erc7739-validator-base/=node_modules/erc7739-validator-base/",
+        "eth-gas-reporter/=node_modules/eth-gas-reporter/",
+        "hardhat-deploy/=node_modules/hardhat-deploy/",
+        "hardhat/=node_modules/hardhat/",
+        "kernel/=node_modules/erc7739-validator-base/node_modules/@zerodev/kernel/src/",
+        "module-bases/=node_modules/erc7739-validator-base/node_modules/@rhinestone/module-bases/src/",
+        "modulekit/=node_modules/erc7739-validator-base/node_modules/@rhinestone/modulekit/src/",
+        "safe7579/=node_modules/erc7739-validator-base/node_modules/@rhinestone/safe7579/src/"
+      ]
+    },
+    "name": "Nexus",
+    "fullyQualifiedName": "contracts/Nexus.sol:Nexus"
+  },
+  "source_count": 54
+}
