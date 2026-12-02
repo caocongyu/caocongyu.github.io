@@ -55,18 +55,15 @@
   }
   .links{margin-top:48px;border-top:1px solid var(--line)}
   a.item{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:20px;
+    display:block;
     padding:18px 0;
     border-bottom:1px solid var(--line);
     color:inherit;
     text-decoration:none;
   }
-  a.item div{display:flex;flex-direction:column;gap:4px;min-width:0}
+  a.item .row{display:flex;align-items:center;justify-content:space-between;gap:16px}
   a.item strong{font-size:17px;font-weight:600}
-  a.item span{color:var(--muted);font-size:13px}
+  a.item span{display:block;margin-top:4px;color:var(--muted);font-size:13px}
   a.item i{
     flex:none;
     font-style:normal;
@@ -88,18 +85,18 @@
   <p class="hello">Hello ~</p>
   <nav class="links">
     <a class="item" href="https://caocongyu.github.io/conf-deadlines/">
-      <div>
+      <div class="row">
         <strong>目标会议截稿追踪</strong>
-        <span>软件工程、安全与人工智能顶会的截稿倒计时</span>
+        <i>→</i>
       </div>
-      <i>→</i>
+      <span>软件工程、安全与人工智能顶会的截稿倒计时</span>
     </a>
     <a class="item" href="https://github.com/caocongyu">
-      <div>
+      <div class="row">
         <strong>GitHub</strong>
-        <span>github.com/caocongyu</span>
+        <i>→</i>
       </div>
-      <i>→</i>
+      <span>github.com/caocongyu</span>
     </a>
   </nav>
 </main>
