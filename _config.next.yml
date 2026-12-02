@@ -22,6 +22,7 @@ toc:
   max_depth: 4
 motion:
   enable: false
+read_more_btn: false
 theme_color:
   light: "#1a2332"
   dark: "#1a2332"
