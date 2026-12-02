@@ -4,6 +4,7 @@ menu:
   home: / || fa fa-home
   archives: /archives/ || fa fa-archive
   截稿追踪: https://caocongyu.github.io/conf-deadlines/ || fa fa-calendar
+  实验室: https://security.ouc.edu.cn/ || fa fa-university
 sidebar:
   display: always
 avatar:
@@ -13,6 +14,7 @@ avatar:
 social:
   GitHub: https://github.com/caocongyu || fab fa-github
   截稿追踪: https://caocongyu.github.io/conf-deadlines/ || fa fa-calendar
+  信息安全实验室: https://security.ouc.edu.cn/ || fa fa-university
 footer:
   since: 2022
 toc:
