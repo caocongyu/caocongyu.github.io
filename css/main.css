@@ -1218,7 +1218,7 @@ pre code {
     vertical-align: middle;
   }
   .links-of-author a::before {
-    background: #39ffdf;
+    background: #0ea7a1;
     display: inline-block;
     margin-right: 3px;
     transform: translateY(-2px);
@@ -2640,6 +2640,7 @@ body {
 }
 .site-subtitle {
   color: #66758a;
+  line-height: 1.7;
 }
 .site-nav-toggle,
 .site-nav-search {
@@ -2656,6 +2657,36 @@ body {
 }
 .site-overview-wrap .site-author-image {
   display: none;
+}
+.next-deadline {
+  margin: 16px 0 4px;
+}
+.next-deadline a {
+  display: block;
+  padding: 12px 8px;
+  border: 1px solid #d5deea;
+  border-radius: 6px;
+  background: #fff;
+  text-decoration: none;
+}
+.next-deadline-k {
+  display: block;
+  color: #66758a;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+.next-deadline-name {
+  display: block;
+  margin-top: 6px;
+  color: #1a2332;
+  font-size: 16px;
+}
+.next-deadline-when {
+  display: block;
+  margin-top: 4px;
+  color: #66758a;
+  font-size: 12px;
+  line-height: 1.6;
 }
 .post-title-link,
 .sidebar-inner a,
