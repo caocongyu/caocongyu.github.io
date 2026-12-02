@@ -1,12 +1,102 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <title>caocongyu</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cao Congyu</title>
+<style>
+  :root{
+    --paper:#f3efe6;
+    --ink:#1c1915;
+    --muted:#6f685e;
+    --line:#ddd4c4;
+    --accent:#9c3b2e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(900px 480px at 0% 0%, #efe4d2 0%, transparent 60%),
+      var(--paper);
+    color:var(--ink);
+    line-height:1.5;
+  }
+  main{
+    max-width:760px;
+    margin:0 auto;
+    padding:18vh 28px 64px;
+  }
+  .mark{
+    margin:0 0 18px;
+    font-size:12px;
+    letter-spacing:.22em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  h1{
+    margin:0;
+    font-family:"Iowan Old Style",Palatino,"Palatino Linotype","Songti SC",serif;
+    font-size:clamp(48px,8vw,84px);
+    font-weight:500;
+    letter-spacing:-.03em;
+    line-height:.95;
+  }
+  .place{
+    margin:18px 0 0;
+    color:var(--muted);
+    font-size:15px;
+  }
+  .hello{
+    margin:28px 0 0;
+    font-family:"Iowan Old Style",Palatino,"Songti SC",serif;
+    font-size:28px;
+    font-weight:500;
+  }
+  .links{margin-top:48px;border-top:1px solid var(--line)}
+  a.item{
+    display:grid;
+    grid-template-columns:1fr auto;
+    gap:4px 16px;
+    padding:18px 0;
+    border-bottom:1px solid var(--line);
+    color:inherit;
+    text-decoration:none;
+  }
+  a.item strong{font-size:17px;font-weight:600}
+  a.item span{grid-column:1;color:var(--muted);font-size:13px}
+  a.item i{
+    grid-row:1 / span 2;
+    align-self:center;
+    font-style:normal;
+    color:var(--accent);
+    transition:transform .15s ease;
+  }
+  a.item:hover i{transform:translateX(4px)}
+  a.item:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+  @media (max-width:640px){
+    main{padding-top:12vh}
+  }
+</style>
 </head>
 <body>
-    <h1>caocongyu的个人主页</h1>
-    <h1>Hello ~</h1>
-    <p><a href="https://caocongyu.github.io/conf-deadlines/">目标会议截稿追踪</a></p>
+<main>
+  <p class="mark">caocongyu</p>
+  <h1>Cao Congyu</h1>
+  <p class="place">中国海洋大学 · 青岛</p>
+  <p class="hello">Hello ~</p>
+  <nav class="links">
+    <a class="item" href="https://caocongyu.github.io/conf-deadlines/">
+      <strong>目标会议截稿追踪</strong>
+      <span>软件工程、安全与人工智能顶会的截稿倒计时</span>
+      <i>→</i>
+    </a>
+    <a class="item" href="https://github.com/caocongyu">
+      <strong>GitHub</strong>
+      <span>github.com/caocongyu</span>
+      <i>→</i>
+    </a>
+  </nav>
+</main>
 </body>
 </html>
