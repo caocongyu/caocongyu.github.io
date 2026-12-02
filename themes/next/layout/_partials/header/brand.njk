@@ -6,6 +6,9 @@
   </div>
 
   <div class="site-meta">
+    {%- if theme.avatar.url %}
+      <img class="brand-avatar" alt="{{ author }}" src="{{ url_for(theme.avatar.url) }}">
+    {%- endif %}
     {%- if theme.custom_logo and theme.scheme === 'Muse' %}
       <img class="custom-logo-image" src="{{ url_for(theme.custom_logo) }}" alt="{{ title }}">
     {%- endif %}
