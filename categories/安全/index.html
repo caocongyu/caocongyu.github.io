@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#1a2332">
 
-<link rel="stylesheet" href="/css/main.css?v=11">
+<link rel="stylesheet" href="/css/main.css?v=12">
 
 
 
@@ -18,12 +18,12 @@
 
 <script class="next-config" data-name="main" type="application/json">{"hostname":"caocongyu.github.io","root":"/","images":"/images","scheme":"Pisces","darkmode":false,"version":"8.29.1","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"always","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"default","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js" defer></script>
 
-    <meta name="description" content="Hello ~">
+    <meta name="description" content="在看智能合约钱包怎么把账记错。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Cao Congyu">
 <meta property="og:url" content="https://caocongyu.github.io/categories/%E5%AE%89%E5%85%A8/index.html">
 <meta property="og:site_name" content="Cao Congyu">
-<meta property="og:description" content="Hello ~">
+<meta property="og:description" content="在看智能合约钱包怎么把账记错。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:author" content="Cao Congyu">
 <meta name="twitter:card" content="summary">
@@ -127,12 +127,12 @@
     <img class="site-author-image" itemprop="image" alt="Cao Congyu"
       src="https://avatars.githubusercontent.com/u/107200322?v=4">
   <p class="site-author-name" itemprop="name">Cao Congyu</p>
-  <div class="site-description" itemprop="description">Hello ~</div>
+  <div class="site-description" itemprop="description">在看智能合约钱包怎么把账记错。</div>
 </div>
 <div class="next-deadline">
   <a id="next-deadline" href="https://caocongyu.github.io/conf-deadlines/">
-    <span class="next-deadline-k">下一场截稿</span>
-    <span class="next-deadline-name">截稿追踪网页</span>
+    <span class="next-deadline-k">软件测试这场，先记着。</span>
+    <span class="next-deadline-name">ISSTA 2027</span>
     <span class="next-deadline-when"></span>
   </a>
 </div>
@@ -161,7 +161,7 @@
     }) || editions[editions.length - 1] || editions[0];
   }
   function upcoming(data) {
-    var best = null;
+    var all = [];
     var now = Date.now();
     (data.groups || []).forEach(function (group) {
       (group.conferences || []).forEach(function (conf) {
@@ -190,10 +190,16 @@
             item = {name: conf.name, edition: predicted[0].row.edition, track: predicted[0].row.track, time: predicted[0].time, predicted: true};
           }
         }
-        if (item && (!best || item.time < best.time)) best = item;
+        if (item) {
+          item.key = conf.key;
+          all.push(item);
+        }
       });
     });
-    return best;
+    var pinned = all.filter(function (item) { return item.key === 'issta'; })[0];
+    if (pinned) return pinned;
+    all.sort(function (a, b) { return a.time - b.time; });
+    return all[0] || null;
   }
   function show(item) {
     var name = root.querySelector('.next-deadline-name');

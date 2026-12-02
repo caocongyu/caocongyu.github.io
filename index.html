@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#1a2332">
 
-<link rel="stylesheet" href="/css/main.css?v=11">
+<link rel="stylesheet" href="/css/main.css?v=12">
 
 
 
@@ -18,12 +18,12 @@
 
 <script class="next-config" data-name="main" type="application/json">{"hostname":"caocongyu.github.io","root":"/","images":"/images","scheme":"Pisces","darkmode":false,"version":"8.29.1","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"always","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"default","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js" defer></script>
 
-    <meta name="description" content="Hello ~">
+    <meta name="description" content="在看智能合约钱包怎么把账记错。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Cao Congyu">
 <meta property="og:url" content="https://caocongyu.github.io/index.html">
 <meta property="og:site_name" content="Cao Congyu">
-<meta property="og:description" content="Hello ~">
+<meta property="og:description" content="在看智能合约钱包怎么把账记错。">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:author" content="Cao Congyu">
 <meta name="twitter:card" content="summary">
@@ -127,12 +127,12 @@
     <img class="site-author-image" itemprop="image" alt="Cao Congyu"
       src="https://avatars.githubusercontent.com/u/107200322?v=4">
   <p class="site-author-name" itemprop="name">Cao Congyu</p>
-  <div class="site-description" itemprop="description">Hello ~</div>
+  <div class="site-description" itemprop="description">在看智能合约钱包怎么把账记错。</div>
 </div>
 <div class="next-deadline">
   <a id="next-deadline" href="https://caocongyu.github.io/conf-deadlines/">
-    <span class="next-deadline-k">下一场截稿</span>
-    <span class="next-deadline-name">截稿追踪网页</span>
+    <span class="next-deadline-k">软件测试这场，先记着。</span>
+    <span class="next-deadline-name">ISSTA 2027</span>
     <span class="next-deadline-when"></span>
   </a>
 </div>
@@ -161,7 +161,7 @@
     }) || editions[editions.length - 1] || editions[0];
   }
   function upcoming(data) {
-    var best = null;
+    var all = [];
     var now = Date.now();
     (data.groups || []).forEach(function (group) {
       (group.conferences || []).forEach(function (conf) {
@@ -190,10 +190,16 @@
             item = {name: conf.name, edition: predicted[0].row.edition, track: predicted[0].row.track, time: predicted[0].time, predicted: true};
           }
         }
-        if (item && (!best || item.time < best.time)) best = item;
+        if (item) {
+          item.key = conf.key;
+          all.push(item);
+        }
       });
     });
-    return best;
+    var pinned = all.filter(function (item) { return item.key === 'issta'; })[0];
+    if (pinned) return pinned;
+    all.sort(function (a, b) { return a.time - b.time; });
+    return all[0] || null;
   }
   function show(item) {
     var name = root.querySelector('.next-deadline-name');
@@ -286,7 +292,7 @@
 
     <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
       <meta itemprop="name" content="Cao Congyu">
-      <meta itemprop="description" content="Hello ~">
+      <meta itemprop="description" content="在看智能合约钱包怎么把账记错。">
     </span>
 
     <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
@@ -313,7 +319,7 @@
         <i class="far fa-calendar-check"></i>
       </span>
       <span class="post-meta-item-text">更新于</span>
-      <time title="修改时间：2026-12-03 00:14:10" itemprop="dateModified" datetime="2026-12-03T00:14:10+08:00">2026-12-03</time>
+      <time title="修改时间：2026-12-03 01:53:58" itemprop="dateModified" datetime="2026-12-03T01:53:58+08:00">2026-12-03</time>
     </span>
     <span class="post-meta-item">
       <span class="post-meta-item-icon">
@@ -335,15 +341,8 @@
     
     
     <div class="post-body" itemprop="articleBody">
-          <h2 id="1-引言"><a href="#1-引言" class="headerlink" title="1. 引言"></a>1. 引言</h2><p>过去几年，账户抽象（Account Abstraction，ERC-4337）被寄予厚望：去掉私钥、用 MPC、ZK 或生物识别做“更好的钱包”，让普通用户不用再担心助记词丢失。但账户抽象也带来了一个经常被低估的攻击面——<strong>验证阶段本身</strong>。ERC-4337 允许每个钱包自行判断“这笔操作到底该不该被信任”，即 <code>validateUserOp</code> 的逻辑由钱包自己定义；ERC-4337 本身不关心验证阶段如何实现，只关心返回的验证结果。</p>
-<p>因此如果某个钱包的验证逻辑写错了，ERC-4337 中围绕“先扣费后执行、批准即生效、失败不退款”用于保障 Bundler 利益的经济机制，都会反过来变成攻击。</p>
-<p>插图、PoC、合约源码和 300 个受害地址都随本文发布，可以<a href="/lab/sodium-erc4337-attachments.zip">打包下载</a>，也可以<a href="/lab/sodium-erc4337/">按目录查看</a>。</p>
+          <p>Sodium 把 ERC-4337 的验证写错了，300 个账户的 gas 押金因此被一次卷走。</p>
           <!--noindex-->
-            <div class="post-button">
-              <a class="btn" href="/sodium-erc4337-verification-bypass/#more" rel="contents">
-                阅读全文 &raquo;
-              </a>
-            </div>
           <!--/noindex-->
         
       
