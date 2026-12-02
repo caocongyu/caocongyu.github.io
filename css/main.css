@@ -1218,7 +1218,7 @@ pre code {
     vertical-align: middle;
   }
   .links-of-author a::before {
-    background: #0399ec;
+    background: #8b627c;
     display: inline-block;
     margin-right: 3px;
     transform: translateY(-2px);
@@ -2623,6 +2623,9 @@ header.header {
   .pagination {
     margin-bottom: 10px;
   }
+}
+.headband {
+  display: none;
 }
 body {
   background: radial-gradient(900px 480px at 0% 0%, #e3edf8 0%, transparent 60%), #f4f7fb;
