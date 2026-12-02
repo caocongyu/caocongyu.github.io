@@ -7,7 +7,6 @@ tags:
   - 智能合约钱包
 categories:
   - 安全
-description: Sodium 把 ERC-4337 的验证写错了，300 个账户的 gas 押金因此被一次卷走。
 ---
 
 ## 1. 引言
