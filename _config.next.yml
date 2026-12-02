@@ -22,8 +22,8 @@ toc:
 motion:
   enable: false
 theme_color:
-  light: "#3e5c76"
-  dark: "#3e5c76"
+  light: "#2f6f97"
+  dark: "#2f6f97"
 custom_file_path:
   variable: source/_data/variables.styl
   style: source/_data/styles.styl
