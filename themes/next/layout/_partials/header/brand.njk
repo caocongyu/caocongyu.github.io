@@ -19,7 +19,7 @@
       <i class="logo-line"></i>
     </a>
     {%- if subtitle %}
-      <p class="site-subtitle" itemprop="description">{{ subtitle }}</p>
+      <p class="site-subtitle" itemprop="description">{{ subtitle | replace(" / ", "<br>") | safe }}</p>
     {%- endif %}
     {%- if theme.custom_logo and (theme.scheme === 'Gemini' or theme.scheme === 'Pisces') %}
       <img class="custom-logo-image" src="{{ url_for(theme.custom_logo) }}" alt="{{ title }}">
