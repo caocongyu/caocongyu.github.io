@@ -1,0 +1,57 @@
+{
+  "address": "0x00000000002B0eCfbD0496EE71e01257dA0E37DE",
+  "chainId": "42161",
+  "runtimeMatch": "match",
+  "matchId": "32419660",
+  "verifiedAt": "2026-06-18T06:55:34Z",
+  "compilation": {
+    "language": "Solidity",
+    "compiler": "solc",
+    "compilerVersion": "0.8.28+commit.7893614a",
+    "compilerSettings": {
+      "metadata": {
+        "bytecodeHash": "none"
+      },
+      "libraries": {},
+      "optimizer": {
+        "runs": 833,
+        "enabled": true
+      },
+      "evmVersion": "cancun",
+      "remappings": [
+        ":@ERC4337/=node_modules/@ERC4337/",
+        ":@gnosis.pm/=node_modules/@gnosis.pm/",
+        ":@openzeppelin/=node_modules/@openzeppelin/contracts/",
+        ":@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/",
+        ":@prb/math/=node_modules/@prb/math/src/",
+        ":@rhinestone/=node_modules/@rhinestone/",
+        ":@safe-global/=node_modules/@safe-global/",
+        ":@zerodev/=node_modules/@zerodev/",
+        ":ExcessivelySafeCall/=node_modules/excessively-safe-call/src/",
+        ":account-abstraction-v0.6/=node_modules/@ERC4337/account-abstraction-v0.6/contracts/",
+        ":account-abstraction/=node_modules/@ERC4337/account-abstraction/contracts/",
+        ":ds-test/=node_modules/ds-test/src/",
+        ":erc4337-validation/=node_modules/@rhinestone/erc4337-validation/src/",
+        ":erc7579/=node_modules/erc7579/src/",
+        ":excessively-safe-call/=node_modules/excessively-safe-call/src/",
+        ":flatbytes/=node_modules/@rhinestone/flatbytes/src/",
+        ":forge-std/=node_modules/forge-std/src/",
+        ":freshcryptolib/=node_modules/freshcryptolib/solidity/src/",
+        ":hardhat-deploy/=node_modules/hardhat-deploy/",
+        ":hardhat/=node_modules/hardhat/",
+        ":kernel/=node_modules/@zerodev/kernel/src/",
+        ":module-bases/=node_modules/@rhinestone/module-bases/src/",
+        ":modulekit/=node_modules/@rhinestone/modulekit/src/",
+        ":safe7579/=node_modules/@rhinestone/safe7579/src/",
+        ":sentinellist/=node_modules/@rhinestone/sentinellist/src/",
+        ":solady/=node_modules/solady/src/",
+        ":solarray/=node_modules/solarray/src/",
+        ":solmate/=node_modules/solmate/src/",
+        ":stringutils/=node_modules/stringutils/src/"
+      ]
+    },
+    "name": "SmartSession",
+    "fullyQualifiedName": "contracts/SmartSession.sol:SmartSession"
+  },
+  "source_count": 58
+}

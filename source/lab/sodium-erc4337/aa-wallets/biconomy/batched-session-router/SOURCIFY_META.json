@@ -1,0 +1,32 @@
+{
+  "chainId": "42161",
+  "address": "0x00000D09967410f8C76752A104c9848b57ebba55",
+  "runtimeMatch": "exact_match",
+  "matchId": "53214",
+  "verifiedAt": "2024-08-08T10:39:09Z",
+  "compilation": {
+    "language": "Solidity",
+    "compiler": "solc",
+    "compilerVersion": "0.8.17+commit.8df45f5f",
+    "compilerSettings": {
+      "viaIR": true,
+      "metadata": {
+        "bytecodeHash": "ipfs",
+        "useLiteralContent": true
+      },
+      "libraries": {},
+      "optimizer": {
+        "runs": 800,
+        "enabled": true
+      },
+      "evmVersion": "london",
+      "remappings": []
+    },
+    "name": "BatchedSessionRouter",
+    "fullyQualifiedName": "contracts/smart-account/modules/BatchedSessionRouterModule.sol:BatchedSessionRouter"
+  },
+  "sourceCount": 15,
+  "keptSources": [
+    "contracts/smart-account/modules/BatchedSessionRouterModule.sol"
+  ]
+}

@@ -1,0 +1,21 @@
+scheme: Pisces
+darkmode: false
+menu:
+  home: / || fa fa-home
+  archives: /archives/ || fa fa-archive
+  截稿追踪: https://caocongyu.github.io/conf-deadlines/ || fa fa-calendar
+sidebar:
+  display: always
+avatar:
+  url: https://avatars.githubusercontent.com/u/107200322?v=4
+  rounded: true
+  rotated: false
+social:
+  GitHub: https://github.com/caocongyu || fab fa-github
+  截稿追踪: https://caocongyu.github.io/conf-deadlines/ || fa fa-calendar
+footer:
+  since: 2022
+toc:
+  enable: true
+  number: true
+  max_depth: 4

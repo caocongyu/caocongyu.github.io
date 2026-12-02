@@ -1,0 +1,62 @@
+{
+  "sourceVerificationChainId": "84532",
+  "sourceVerificationAddress": "0x2483DA3A338895199E5e538530213157e931Bf06",
+  "runtimeMatch": "exact_match",
+  "matchId": "42296697",
+  "verifiedAt": "2026-07-15T05:42:35Z",
+  "compilation": {
+    "language": "Solidity",
+    "compiler": "solc",
+    "compilerVersion": "0.8.25+commit.b61c2a91",
+    "compilerSettings": {
+      "viaIR": false,
+      "metadata": {
+        "appendCBOR": true,
+        "bytecodeHash": "ipfs",
+        "useLiteralContent": false
+      },
+      "libraries": {},
+      "optimizer": {
+        "runs": 200,
+        "enabled": true
+      },
+      "evmVersion": "cancun",
+      "remappings": [
+        "@rhinestone/=node_modules/@rhinestone/",
+        "sentinellist/=node_modules/@rhinestone/sentinellist/src/",
+        "erc4337-validation/=node_modules/@rhinestone/erc4337-validation/src/",
+        "safe7579/=node_modules/@rhinestone/safe7579/src/",
+        "modulekit/=node_modules/@rhinestone/modulekit/src/",
+        "checknsignatures/=node_modules/@rhinestone/checknsignatures/src/",
+        "flatbytes/=node_modules/@rhinestone/flatbytes/src/",
+        "module-bases/=node_modules/@rhinestone/module-bases/src/",
+        "@ERC4337/=node_modules/@ERC4337/",
+        "account-abstraction/=node_modules/@ERC4337/account-abstraction/contracts/",
+        "account-abstraction-v0.6/=node_modules/@ERC4337/account-abstraction-v0.6/contracts/",
+        "@openzeppelin/=node_modules/@openzeppelin/",
+        "@safe-global/=node_modules/@safe-global/",
+        "ds-test/=node_modules/ds-test/src/",
+        "erc7579/=node_modules/erc7579/src/",
+        "forge-std/=node_modules/forge-std/src/",
+        "solady/=node_modules/solady/src/",
+        "solarray/=node_modules/solarray/src/",
+        "@prb/math/=node_modules/@prb/math/src/",
+        "solmate/=node_modules/solmate/src/",
+        "kernel/=node_modules/@zerodev/kernel/src/",
+        "ExcessivelySafeCall/=node_modules/excessively-safe-call/src/",
+        "@gnosis.pm/=node_modules/@gnosis.pm/",
+        "@zerodev/=node_modules/@zerodev/",
+        "excessively-safe-call/=node_modules/excessively-safe-call/",
+        "hardhat-deploy/=node_modules/hardhat-deploy/",
+        "hardhat/=node_modules/hardhat/"
+      ]
+    },
+    "name": "OwnableValidator",
+    "fullyQualifiedName": "src/OwnableValidator/OwnableValidator.sol:OwnableValidator"
+  },
+  "sourceCount": 61,
+  "arbitrumChainId": "42161",
+  "arbitrumAddress": "0x2483DA3A338895199E5e538530213157e931Bf06",
+  "crossChainRuntimeBytecodeIdentical": true,
+  "runtimeBytecodeSha256": "6ac14fea63ec16f3ea8730bd8e3a480369ae93247d3bb3fc6a29fbd092c51bef"
+}

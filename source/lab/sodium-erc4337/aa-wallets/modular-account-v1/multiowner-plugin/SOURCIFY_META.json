@@ -1,0 +1,39 @@
+{
+  "address": "0xcE0000007B008F50d762D155002600004cD6c647",
+  "chainId": "42161",
+  "runtimeMatch": "exact_match",
+  "matchId": "658293",
+  "verifiedAt": "2024-08-08T11:45:11Z",
+  "compilation": {
+    "language": "Solidity",
+    "compiler": "solc",
+    "compilerVersion": "0.8.22+commit.4fc1097e",
+    "compilerSettings": {
+      "viaIR": true,
+      "metadata": {
+        "bytecodeHash": "ipfs"
+      },
+      "libraries": {},
+      "optimizer": {
+        "runs": 900,
+        "enabled": true
+      },
+      "evmVersion": "paris",
+      "remappings": [
+        ":@alchemy/light-account/=lib/light-account/",
+        ":@eth-infinitism/account-abstraction/=lib/account-abstraction/contracts/",
+        ":@openzeppelin/=lib/openzeppelin-contracts/",
+        ":account-abstraction/=lib/account-abstraction/contracts/",
+        ":ds-test/=lib/forge-std/lib/ds-test/src/",
+        ":erc4626-tests/=lib/openzeppelin-contracts/lib/erc4626-tests/",
+        ":forge-std/=lib/forge-std/src/",
+        ":light-account/=lib/light-account/",
+        ":openzeppelin-contracts/=lib/openzeppelin-contracts/",
+        ":openzeppelin/=lib/openzeppelin-contracts/contracts/"
+      ]
+    },
+    "name": "MultiOwnerPlugin",
+    "fullyQualifiedName": "src/plugins/owner/MultiOwnerPlugin.sol:MultiOwnerPlugin"
+  },
+  "source_count": 45
+}

@@ -1,0 +1,57 @@
+{
+  "address": "0x000000000013fdB5234E4E3162a810F54d9f7E98",
+  "chainId": "42161",
+  "runtimeMatch": "exact_match",
+  "matchId": "32542930",
+  "verifiedAt": "2026-06-18T22:58:39Z",
+  "compilation": {
+    "language": "Solidity",
+    "compiler": "solc",
+    "compilerVersion": "0.8.28+commit.7893614a",
+    "compilerSettings": {
+      "viaIR": false,
+      "metadata": {
+        "appendCBOR": true,
+        "bytecodeHash": "ipfs",
+        "useLiteralContent": false
+      },
+      "optimizer": {
+        "runs": 200,
+        "enabled": false
+      },
+      "evmVersion": "cancun",
+      "remappings": [
+        "@rhinestone/=node_modules/@rhinestone/",
+        "sentinellist/=node_modules/@rhinestone/sentinellist/src/",
+        "erc4337-validation/=node_modules/@rhinestone/erc4337-validation/src/",
+        "modulekit/=node_modules/@rhinestone/modulekit/src/",
+        "checknsignatures/=node_modules/@rhinestone/checknsignatures/src/",
+        "flatbytes/=node_modules/@rhinestone/flatbytes/src/",
+        "@ERC4337/=node_modules/@ERC4337/",
+        "account-abstraction/=node_modules/@ERC4337/account-abstraction/contracts/",
+        "account-abstraction-v0.6/=node_modules/@ERC4337/account-abstraction-v0.6/contracts/",
+        "@openzeppelin/=node_modules/@openzeppelin/",
+        "@safe-global/=node_modules/@safe-global/",
+        "ds-test/=node_modules/ds-test/src/",
+        "forge-std/=node_modules/forge-std/src/",
+        "solady/=node_modules/solady/src/",
+        "solarray/=node_modules/solarray/src/",
+        "@prb/math/=node_modules/@prb/math/src/",
+        "solmate/=node_modules/solmate/src/",
+        "ExcessivelySafeCall/=node_modules/excessively-safe-call/src/",
+        "@webauthn/=node_modules/webauthn-sol/src/",
+        "@erc7579/enumerablemap4337/=node_modules/@erc7579/enumerablemap4337/src/",
+        "FreshCryptoLib/=node_modules/FreshCryptoLib/solidity/src/",
+        "node_modules/webauthn-sol/src/:openzeppelin-contracts/=node_modules/@openzeppelin/",
+        "@gnosis.pm/=node_modules/@gnosis.pm/",
+        "excessively-safe-call/=node_modules/excessively-safe-call/",
+        "hardhat-deploy/=node_modules/hardhat-deploy/",
+        "hardhat/=node_modules/hardhat/",
+        "webauthn-sol/=node_modules/webauthn-sol/"
+      ]
+    },
+    "name": "OwnableValidator",
+    "fullyQualifiedName": "src/OwnableValidator/OwnableValidator.sol:OwnableValidator"
+  },
+  "source_count": 53
+}

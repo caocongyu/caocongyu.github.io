@@ -1,0 +1,48 @@
+{
+  "chainId": "42161",
+  "address": "0x00000000000099DE0BF6fA90dEB851E2A2df7d83",
+  "runtimeMatch": "match",
+  "matchId": "15403323",
+  "verifiedAt": "2026-01-28T02:38:21Z",
+  "compilation": {
+    "language": "Solidity",
+    "compiler": "solc",
+    "compilerVersion": "0.8.26+commit.8a97fa7a",
+    "compilerSettings": {
+      "viaIR": true,
+      "metadata": {
+        "bytecodeHash": "none"
+      },
+      "libraries": {},
+      "optimizer": {
+        "runs": 10000000,
+        "enabled": true
+      },
+      "evmVersion": "paris",
+      "remappings": [
+        ":@alchemy/light-account/=lib/light-account/",
+        ":@erc6900/reference-implementation/=node_modules/@erc6900/reference-implementation/src/",
+        ":@eth-infinitism/account-abstraction/=node_modules/account-abstraction/contracts/",
+        ":@openzeppelin/=lib/openzeppelin-contracts/",
+        ":FreshCryptoLib/=lib/webauthn-sol/lib/FreshCryptoLib/solidity/src/",
+        ":account-abstraction/=node_modules/account-abstraction/contracts/",
+        ":ds-test/=lib/forge-std/lib/ds-test/src/",
+        ":forge-gas-snapshot/=lib/forge-gas-snapshot/src/",
+        ":forge-std/=lib/forge-std/src/",
+        ":openzeppelin-contracts/=lib/webauthn-sol/lib/openzeppelin-contracts/",
+        ":solady/=node_modules/solady/src/",
+        ":webauthn-sol/=lib/webauthn-sol/"
+      ]
+    },
+    "name": "SingleSignerValidationModule",
+    "fullyQualifiedName": "src/modules/validation/SingleSignerValidationModule.sol:SingleSignerValidationModule"
+  },
+  "sourceCount": 19,
+  "keptSourceCount": 4,
+  "keptSources": [
+    "lib/openzeppelin-contracts/contracts/interfaces/IERC1271.sol",
+    "lib/openzeppelin-contracts/contracts/utils/cryptography/ECDSA.sol",
+    "lib/openzeppelin-contracts/contracts/utils/cryptography/SignatureChecker.sol",
+    "src/modules/validation/SingleSignerValidationModule.sol"
+  ]
+}

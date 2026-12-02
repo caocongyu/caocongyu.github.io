@@ -1,0 +1,53 @@
+{
+  "chainId": "42161",
+  "address": "0x00000000000002377B26b1EdA7b0BC371C60DD4f",
+  "runtimeMatch": "match",
+  "matchId": "15403179",
+  "verifiedAt": "2026-01-28T02:36:32Z",
+  "compilation": {
+    "language": "Solidity",
+    "compiler": "solc",
+    "compilerVersion": "0.8.26+commit.8a97fa7a",
+    "compilerSettings": {
+      "viaIR": true,
+      "metadata": {
+        "bytecodeHash": "none"
+      },
+      "libraries": {},
+      "optimizer": {
+        "runs": 50000,
+        "enabled": true
+      },
+      "evmVersion": "paris",
+      "remappings": [
+        ":@alchemy/light-account/=lib/light-account/",
+        ":@erc6900/reference-implementation/=node_modules/@erc6900/reference-implementation/src/",
+        ":@eth-infinitism/account-abstraction/=node_modules/account-abstraction/contracts/",
+        ":@openzeppelin/=lib/openzeppelin-contracts/",
+        ":FreshCryptoLib/=lib/webauthn-sol/lib/FreshCryptoLib/solidity/src/",
+        ":account-abstraction/=node_modules/account-abstraction/contracts/",
+        ":ds-test/=lib/forge-std/lib/ds-test/src/",
+        ":forge-gas-snapshot/=lib/forge-gas-snapshot/src/",
+        ":forge-std/=lib/forge-std/src/",
+        ":openzeppelin-contracts/=lib/webauthn-sol/lib/openzeppelin-contracts/",
+        ":solady/=node_modules/solady/src/",
+        ":webauthn-sol/=lib/webauthn-sol/"
+      ]
+    },
+    "name": "ModularAccount",
+    "fullyQualifiedName": "src/account/ModularAccount.sol:ModularAccount"
+  },
+  "sourceCount": 56,
+  "keptSourceCount": 9,
+  "keptSources": [
+    "lib/openzeppelin-contracts/contracts/interfaces/IERC1271.sol",
+    "src/account/AccountBase.sol",
+    "src/account/AccountStorage.sol",
+    "src/account/AccountStorageInitializable.sol",
+    "src/account/ModularAccount.sol",
+    "src/account/ModularAccountBase.sol",
+    "src/account/ModularAccountView.sol",
+    "src/account/ModuleManagerInternals.sol",
+    "src/account/TokenReceiver.sol"
+  ]
+}

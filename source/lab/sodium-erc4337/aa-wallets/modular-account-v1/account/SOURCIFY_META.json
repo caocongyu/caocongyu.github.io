@@ -1,0 +1,39 @@
+{
+  "address": "0x0046000000000151008789797b54fdb500E2a61e",
+  "chainId": "42161",
+  "runtimeMatch": "exact_match",
+  "matchId": "15403104",
+  "verifiedAt": "2026-01-28T02:35:23Z",
+  "compilation": {
+    "language": "Solidity",
+    "compiler": "solc",
+    "compilerVersion": "0.8.22+commit.4fc1097e",
+    "compilerSettings": {
+      "viaIR": true,
+      "metadata": {
+        "bytecodeHash": "ipfs"
+      },
+      "libraries": {},
+      "optimizer": {
+        "runs": 900,
+        "enabled": true
+      },
+      "evmVersion": "paris",
+      "remappings": [
+        ":@alchemy/light-account/=lib/light-account/",
+        ":@eth-infinitism/account-abstraction/=lib/account-abstraction/contracts/",
+        ":@openzeppelin/=lib/openzeppelin-contracts/",
+        ":account-abstraction/=lib/account-abstraction/contracts/",
+        ":ds-test/=lib/forge-std/lib/ds-test/src/",
+        ":erc4626-tests/=lib/openzeppelin-contracts/lib/erc4626-tests/",
+        ":forge-std/=lib/forge-std/src/",
+        ":light-account/=lib/light-account/",
+        ":openzeppelin-contracts/=lib/openzeppelin-contracts/",
+        ":openzeppelin/=lib/openzeppelin-contracts/contracts/"
+      ]
+    },
+    "name": "UpgradeableModularAccount",
+    "fullyQualifiedName": "src/account/UpgradeableModularAccount.sol:UpgradeableModularAccount"
+  },
+  "source_count": 34
+}
