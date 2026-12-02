@@ -19,3 +19,5 @@ toc:
   enable: true
   number: true
   max_depth: 4
+motion:
+  enable: false
