@@ -13,7 +13,6 @@ avatar:
   rotated: false
 social:
   GitHub: https://github.com/caocongyu || fab fa-github
-  截稿追踪网页: https://caocongyu.github.io/conf-deadlines/ || fa fa-calendar
   实验室主页: https://security.ouc.edu.cn/ || fa fa-university
 footer:
   since: 2022
