@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#1a2332">
 
-<link rel="stylesheet" href="/css/main.css?v=9">
+<link rel="stylesheet" href="/css/main.css?v=10">
 
 
 
@@ -147,6 +147,107 @@
   <p class="site-author-name" itemprop="name">Cao Congyu</p>
   <div class="site-description" itemprop="description">Hello ~</div>
 </div>
+<div class="next-deadline">
+  <a id="next-deadline" href="https://caocongyu.github.io/conf-deadlines/">
+    <span class="next-deadline-k">下一场截稿</span>
+    <span class="next-deadline-name">截稿追踪网页</span>
+    <span class="next-deadline-when"></span>
+  </a>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('next-deadline');
+  if (!root) return;
+  var TZ = {AoE: -12, UTC: 0, EDT: -4, EST: -5, PDT: -7, PST: -8, CET: 1, CEST: 2, JST: 9, SGT: 8, CST: 8};
+  function instant(cycle) {
+    if (!cycle || !cycle.submission) return null;
+    var off = TZ[cycle.tz || 'AoE'];
+    if (off === undefined) return null;
+    var asUTC = new Date(cycle.submission + 'T' + (cycle.time || '23:59') + ':00Z');
+    return isNaN(asUTC) ? null : new Date(asUTC.getTime() - off * 3600e3);
+  }
+  function isMain(cycle, cycles) {
+    if (!(cycles || []).some(function (item) { return item.primary; })) return true;
+    return !!cycle.primary;
+  }
+  function pickEdition(conf) {
+    var editions = conf.editions || [];
+    return editions.find(function (edition) {
+      return (edition.cycles || []).some(function (cycle) {
+        return cycle.status === 'open' && cycle.submission && isMain(cycle, edition.cycles);
+      });
+    }) || editions[editions.length - 1] || editions[0];
+  }
+  function upcoming(data) {
+    var best = null;
+    var now = Date.now();
+    (data.groups || []).forEach(function (group) {
+      (group.conferences || []).forEach(function (conf) {
+        var edition = pickEdition(conf);
+        var item = null;
+        if (edition) {
+          var cycles = edition.cycles || [];
+          var pool = cycles.filter(function (cycle) { return isMain(cycle, cycles); });
+          var open = (pool.length ? pool : cycles).filter(function (cycle) {
+            return cycle.status === 'open' && cycle.submission;
+          });
+          open.sort(function (a, b) { return instant(a) - instant(b); });
+          if (open.length) {
+            var time = instant(open[0]);
+            if (time && time.getTime() > now) {
+              item = {name: conf.name, edition: edition.edition, track: open[0].track, time: time, predicted: false};
+            }
+          }
+        }
+        if (!item) {
+          var predicted = (conf.predicted || []).map(function (row) {
+            return {row: row, time: instant({submission: row.submission, time: '23:59', tz: 'AoE'})};
+          }).filter(function (row) { return row.time && row.time.getTime() > now; });
+          predicted.sort(function (a, b) { return a.time - b.time; });
+          if (predicted.length) {
+            item = {name: conf.name, edition: predicted[0].row.edition, track: predicted[0].row.track, time: predicted[0].time, predicted: true};
+          }
+        }
+        if (item && (!best || item.time < best.time)) best = item;
+      });
+    });
+    return best;
+  }
+  function show(item) {
+    var name = root.querySelector('.next-deadline-name');
+    var when = root.querySelector('.next-deadline-when');
+    if (!item) return;
+    var days = Math.floor((item.time.getTime() - Date.now()) / 864e5);
+    var date = item.time.toLocaleString('zh-CN', {timeZone: 'Asia/Shanghai', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false});
+    var title = item.edition && item.edition.indexOf(item.name) === 0 ? item.edition : (item.name + ' ' + (item.edition || '')).trim();
+    name.textContent = title;
+    when.textContent = (item.predicted ? '预测 · ' : '') + (item.track ? item.track + ' · ' : '') + (days >= 1 ? '还剩 ' + days + ' 天' : '不足 1 天') + ' · ' + date;
+  }
+  fetch('https://caocongyu.github.io/conf-deadlines/').then(function (response) {
+    return response.text();
+  }).then(function (html) {
+    var start = html.indexOf('{', html.indexOf('window.CONF_DATA'));
+    var depth = 0;
+    var inString = false;
+    var escaped = false;
+    var end = start;
+    for (; end < html.length; end++) {
+      var ch = html.charAt(end);
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') inString = false;
+      } else if (ch === '"') inString = true;
+      else if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) { end++; break; }
+      }
+    }
+    show(upcoming(JSON.parse(html.slice(start, end))));
+  }).catch(function () {});
+})();
+</script>
 <div class="site-state-wrap animated">
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
@@ -168,9 +269,6 @@
   <div class="links-of-author animated">
       <span class="links-of-author-item">
         <a href="https://github.com/caocongyu" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;caocongyu" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
-      </span>
-      <span class="links-of-author-item">
-        <a href="https://caocongyu.github.io/conf-deadlines/" title="截稿追踪网页 → https:&#x2F;&#x2F;caocongyu.github.io&#x2F;conf-deadlines&#x2F;" rel="noopener me"><i class="fa fa-calendar fa-fw"></i>截稿追踪网页</a>
       </span>
       <span class="links-of-author-item">
         <a href="https://security.ouc.edu.cn/" title="实验室主页 → https:&#x2F;&#x2F;security.ouc.edu.cn&#x2F;" rel="noopener me" target="_blank"><i class="fa fa-university fa-fw"></i>实验室主页</a>
