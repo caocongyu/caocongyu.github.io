@@ -1,25 +1,25 @@
 :root {
-  --body-bg-color: #f4f7fa;
+  --body-bg-color: #f4f7fb;
   --content-bg-color: #fff;
   --card-bg-color: #f5f5f5;
-  --text-color: #555;
+  --text-color: #1a2332;
   --selection-bg: #262a30;
   --selection-color: #eee;
   --blockquote-color: #666;
-  --link-color: #555;
-  --link-hover-color: #222;
-  --brand-color: #fff;
-  --brand-hover-color: #fff;
+  --link-color: #1f4e79;
+  --link-hover-color: #163a5c;
+  --brand-color: #1a2332;
+  --brand-hover-color: #1f4e79;
   --table-row-odd-bg-color: #f9f9f9;
   --table-row-hover-bg-color: #f5f5f5;
   --menu-item-bg-color: #f5f5f5;
-  --theme-color: #2f6f97;
-  --btn-default-bg: #2f6f97;
-  --btn-default-color: #555;
-  --btn-default-border-color: #2f6f97;
-  --btn-default-hover-bg: #24587a;
+  --theme-color: #1f4e79;
+  --btn-default-bg: #1f4e79;
+  --btn-default-color: #fff;
+  --btn-default-border-color: #1f4e79;
+  --btn-default-hover-bg: #163a5c;
   --btn-default-hover-color: #fff;
-  --btn-default-hover-border-color: #24587a;
+  --btn-default-hover-border-color: #163a5c;
   --highlight-background: #f3f3f3;
   --highlight-foreground: #444;
   --highlight-gutter-background: #e1e1e1;
@@ -638,7 +638,7 @@ pre code {
   width: 100%;
 }
 .post-body .label {
-  color: #555;
+  color: #1a2332;
   padding: 0 2px;
 }
 .post-body .label.default {
@@ -1218,7 +1218,7 @@ pre code {
     vertical-align: middle;
   }
   .links-of-author a::before {
-    background: #9aff9f;
+    background: #0399ec;
     display: inline-block;
     margin-right: 3px;
     transform: translateY(-2px);
@@ -1284,7 +1284,7 @@ pre code {
   }
 }
 .sidebar-toggle:hover .toggle-line {
-  background: #2f6f97;
+  background: #1f4e79;
 }
 @media (any-hover: hover) {
   body:not(.sidebar-active) .sidebar-toggle:hover :first-child {
@@ -1339,17 +1339,17 @@ pre code {
   margin-left: 10px;
 }
 .sidebar-nav li:hover {
-  color: #2f6f97;
+  color: #1f4e79;
 }
 .sidebar-toc-active .sidebar-nav-toc,
 .sidebar-overview-active .sidebar-nav-overview {
-  border-bottom-color: #2f6f97;
-  color: #2f6f97;
+  border-bottom-color: #1f4e79;
+  color: #1f4e79;
   transition-delay: 0.2s;
 }
 .sidebar-toc-active .sidebar-nav-toc:hover,
 .sidebar-overview-active .sidebar-nav-overview:hover {
-  color: #2f6f97;
+  color: #1f4e79;
 }
 .sidebar-panel-container {
   align-items: start;
@@ -1455,14 +1455,14 @@ pre code {
   visibility: unset;
 }
 .post-toc .nav .active > a {
-  border-bottom-color: #2f6f97;
-  color: #2f6f97;
+  border-bottom-color: #1f4e79;
+  color: #1f4e79;
 }
 .post-toc .nav .active-current > a {
-  color: #2f6f97;
+  color: #1f4e79;
 }
 .post-toc .nav .active-current > a:hover {
-  color: #2f6f97;
+  color: #1f4e79;
 }
 .site-author-image {
   border: 1px solid #eee;
@@ -1678,7 +1678,7 @@ pre code {
   }
 }
 .back-to-top:hover {
-  color: #2f6f97;
+  color: #1f4e79;
 }
 .back-to-top.back-to-top-on {
   bottom: 30px;
@@ -2129,17 +2129,17 @@ pre code {
 }
 .reward-container button {
   background: transparent;
-  color: #2f6f97;
+  color: #1f4e79;
   cursor: pointer;
   line-height: 2;
   padding: 0 15px;
-  border: 2px solid #2f6f97;
+  border: 2px solid #1f4e79;
   border-radius: 2px;
   outline: 0;
   vertical-align: text-top;
 }
 .reward-container button:hover {
-  background: #2f6f97;
+  background: #1f4e79;
   color: #fff;
 }
 .post-reward {
@@ -2531,14 +2531,14 @@ header.header {
 }
 .sub-menu .menu-item a:hover {
   background: transparent;
-  color: #2f6f97;
+  color: #1f4e79;
 }
 .sub-menu .menu-item-active {
-  border-bottom-color: #2f6f97;
-  color: #2f6f97;
+  border-bottom-color: #1f4e79;
+  color: #1f4e79;
 }
 .sub-menu .menu-item-active:hover {
-  border-bottom-color: #2f6f97;
+  border-bottom-color: #1f4e79;
 }
 @media (min-width: 992px) {
   .sidebar {
@@ -2624,6 +2624,24 @@ header.header {
     margin-bottom: 10px;
   }
 }
+body {
+  background: radial-gradient(900px 480px at 0% 0%, #e3edf8 0%, transparent 60%), #f4f7fb;
+  color: #1a2332;
+}
+.site-brand-container {
+  background: #f4f7fb;
+}
+.brand,
+.site-title {
+  color: #1a2332;
+}
+.site-subtitle {
+  color: #66758a;
+}
+.site-nav-toggle,
+.site-nav-search {
+  color: #1a2332;
+}
 .brand-avatar {
   width: 96px;
   height: 96px;
@@ -2631,11 +2649,16 @@ header.header {
   display: block;
   object-fit: cover;
   border-radius: 50%;
-  border: 3px solid rgba(255,255,255,0.9);
-}
-.site-subtitle {
-  color: rgba(255,255,255,0.86);
+  border: 1px solid #d5deea;
 }
 .site-overview-wrap .site-author-image {
   display: none;
+}
+.post-body a,
+.sidebar-inner a {
+  color: #1f4e79;
+}
+.post-body a:hover,
+.sidebar-inner a:hover {
+  color: #163a5c;
 }
