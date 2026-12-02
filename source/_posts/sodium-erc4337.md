@@ -15,6 +15,8 @@ categories:
 
 因此如果某个钱包的验证逻辑写错了，ERC-4337 中围绕“先扣费后执行、批准即生效、失败不退款”用于保障 Bundler 利益的经济机制，都会反过来变成攻击。
 
+插图、PoC、合约源码和 300 个受害地址都随本文发布，可以[打包下载](/lab/sodium-erc4337-attachments.zip)，也可以[按目录查看](/lab/sodium-erc4337/)。
+
 <!-- more -->
 本文完整复盘 Arbitrum 上的 MPC 智能合约钱包 **Sodium** 在 2026 年 7 月至 8 月发生的一系列真实链上攻击：一次性从 300 个钱包卷走 11.76 ETH 的 gas 押金洗劫，紧接着次日针对 Lumi Finance 用户的无限授权搬空，以及之后持续一个月的“抄作业”式跟风攻击。下文先交代 Sodium 从黑客松到关闭注册的产品史，再说明 ERC-4337 与 Sodium 的认证架构，然后依次拆解代码漏洞、本地 fork PoC 复现和真实事件，最后讨论这一问题对 AA 钱包生态的普遍意义。
 
@@ -1288,6 +1290,8 @@ function validateUserOp(
 两者均非正式白皮书，不作为链上行为的证据。
 
 ### 本地附件
+
+全部文件可[打包下载](/lab/sodium-erc4337-attachments.zip)（约 4MB），也可以从[附件目录](/lab/sodium-erc4337/)逐个打开。
 
 - Sodium 钱包开源源码：[`sodium/`](/lab/sodium-erc4337/sodium/)（入口 [`sodium/contracts/Sodium.sol`](/lab/sodium-erc4337/sodium/contracts/Sodium.sol)）
 - 链上未开源实现的反编译：[`sodium/decompiled/`](/lab/sodium-erc4337/sodium/decompiled/)（`SodiumAuth.verifyProof`、`UserOperationValidator.validateUserOp`）
